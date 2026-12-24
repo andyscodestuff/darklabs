@@ -30,6 +30,9 @@ const unpacking = names => `{const load=self.fetch.bind(self),packed=${JSON.stri
 
 await rm(target, {recursive: true, force: true})
 await cp(source, target, {recursive: true, filter: path => !excluded.test(path)})
+if (!/src="\/[^/"]+\.js"/.test(await readFile(join(target, "index.html"), "utf8"))) {
+    throw new Error("The studio was not built for the root of a site, build it with CI=false")
+}
 const assets = join(target, "assets")
 const packed = []
 for (const name of await readdir(assets)) {

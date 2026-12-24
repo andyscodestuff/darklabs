@@ -1,0 +1,59 @@
+# builds main and puts the finished site on the "cloudflare" branch, Cloudflare Pages publishes that branch
+name: Build for Cloudflare Pages
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install Rust and binaryen
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          . "$HOME/.cargo/env"
+          rustup target add wasm32-unknown-unknown
+          rustup toolchain install nightly --profile minimal --component rust-src
+          rustup target add wasm32-unknown-unknown --toolchain nightly
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          curl -sSfL https://github.com/WebAssembly/binaryen/releases/download/version_120/binaryen-version_120-x86_64-linux.tar.gz | tar -xz -C "$HOME"
+          echo "$HOME/binaryen-version_120/bin" >> "$GITHUB_PATH"
+
+      - run: npm ci
+
+      - name: Build
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          npx turbo run build --filter=@opendaw/app-studio
+          npm run pages
+
+      - name: Publish to the cloudflare branch
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist-pages
+          git init -q -b cloudflare
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Build of $GITHUB_SHA"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" cloudflare

@@ -29,3 +29,5 @@ Goal: a simple browser studio on top of the openDAW engine. Frontend and feature
 ## Hosting on Cloudflare Pages
 
 `npm run build`, then `npm run pages`. Upload `dist-pages`. The script writes the isolation headers, gzips the onnx runtime (Pages takes no file above 25 MiB) and asks search engines to stay out (`X-Robots-Tag`), remove that line for the launch.
+
+Automatic: `.github/workflows/cloudflare.yml` builds every push to `main` and puts the result on the `cloudflare` branch. Connect that branch in Cloudflare Pages without a build command. The branch holds one commit, never edit it.

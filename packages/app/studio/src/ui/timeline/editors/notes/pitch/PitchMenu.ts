@@ -5,6 +5,7 @@ import {NoteGrouping} from "@/ui/timeline/editors/notes/NoteGrouping.ts"
 import {EventCollection, Harmony, ppqn} from "@opendaw/lib-dsp"
 import {NoteEditorShortcuts} from "@/ui/shortcuts/NoteEditorShortcuts"
 import {MenuCollector, MenuItem, ProjectApi} from "@opendaw/studio-core"
+import {StudioFeatures} from "@/StudioFeatures"
 
 export const createPitchMenu = ({editing, snapping, selection, events, stepRecording, api, keyAt}: {
     editing: Editing
@@ -40,6 +41,7 @@ export const createPitchMenu = ({editing, snapping, selection, events, stepRecor
         }),
         MenuItem.default({
             label: "Step Recording",
+            hidden: !StudioFeatures.stepRecording,
             checked: stepRecording.getValue(),
             shortcut: NoteEditorShortcuts["toggle-step-recording"].shortcut.format()
         })
@@ -52,7 +54,7 @@ export const createPitchMenu = ({editing, snapping, selection, events, stepRecor
             selection.deselectAll()
             adapters.forEach(adapter => selection.select(...adapter.consolidate()))
         })),
-        MenuItem.default({label: "Chance Group"})
+        MenuItem.default({label: "Chance Group", hidden: !StudioFeatures.noteChance})
             .setRuntimeChildrenProcedure(parent => parent.addMenuItem(
                 MenuItem.default({
                     label: "Group (Play All)",

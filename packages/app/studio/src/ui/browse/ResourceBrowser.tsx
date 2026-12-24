@@ -42,6 +42,7 @@ import {FolderImport} from "@/ui/browse/FolderImport"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData, DragFile} from "@/ui/AnyDragData"
 import {Surface} from "@/ui/surface/Surface"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const TrashRejectsFiles = "Files cannot be dropped into the Trash"
 
@@ -390,7 +391,7 @@ export const ResourceBrowser = <T, >({
         </div>
     )
     // Community in every studio, connected or not (founder, 2026-12-17)
-    renderLocations(isDefined(config.fetchCommunity))
+    renderLocations(StudioFeatures.community && isDefined(config.fetchCommunity))
     reload()
     lifecycle.ownAll(
         location.subscribe(() => reload()),

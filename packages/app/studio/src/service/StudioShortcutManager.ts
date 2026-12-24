@@ -28,6 +28,7 @@ import {CreateTrack} from "@/ui/browse/CreateTrackButtons"
 import {ShortcutStorage} from "@/service/ShortcutStorage"
 import {TimeSelectionShortcuts, TimeSelectionShortcutsFactory} from "@/ui/shortcuts/TimeSelectionShortcuts"
 import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
+import {StudioFeatures} from "@/StudioFeatures"
 
 export namespace StudioShortcutManager {
     export type ShortcutsMap = Record<string, ShortcutDefinitions>
@@ -136,9 +137,9 @@ export namespace StudioShortcutManager {
             gc.register(gs["toggle-tempo-track"].shortcut, () => tempo.setValue(!tempo.getValue())),
             gc.register(gs["toggle-markers-track"].shortcut, () => markers.setValue(!markers.getValue())),
             gc.register(gs["toggle-signature-track"].shortcut, () => signature.setValue(!signature.getValue())),
-            gc.register(gs["toggle-key-track"].shortcut, () => keyTrack.setValue(!keyTrack.getValue())),
-            gc.register(gs["toggle-chord-track"].shortcut, () => chordTrack.setValue(!chordTrack.getValue())),
-            gc.register(gs["toggle-clips"].shortcut, () => clipsVisibility.setValue(!clipsVisibility.getValue())),
+            gc.register(gs["toggle-key-track"].shortcut, () => {if (StudioFeatures.harmonyTracks) {keyTrack.setValue(!keyTrack.getValue())}}),
+            gc.register(gs["toggle-chord-track"].shortcut, () => {if (StudioFeatures.harmonyTracks) {chordTrack.setValue(!chordTrack.getValue())}}),
+            gc.register(gs["toggle-clips"].shortcut, () => {if (StudioFeatures.clipLauncher) {clipsVisibility.setValue(!clipsVisibility.getValue())}}),
             gc.register(gs["tool-pointer"].shortcut, () => tool.setValue("pointer")),
             gc.register(gs["tool-time-selection"].shortcut, () => tool.setValue("time-selection")),
             gc.register(gs["toggle-follow-cursor"].shortcut,() => followCursor.setValue(!followCursor.getValue())),
@@ -195,7 +196,7 @@ export namespace StudioShortcutManager {
             gc.register(gs["workspace-screen-dashboard"].shortcut, () => service.switchScreen("dashboard")),
             gc.register(gs["workspace-screen-default"].shortcut, () => service.runIfProject(() => service.switchScreen("default"))),
             gc.register(gs["workspace-screen-mixer"].shortcut, () => service.runIfProject(() => service.switchScreen("mixer"))),
-            gc.register(gs["workspace-screen-modulation"].shortcut, () => service.runIfProject(() => service.switchScreen("modulation"))),
+            gc.register(gs["workspace-screen-modulation"].shortcut, () => {if (StudioFeatures.modulation) {service.runIfProject(() => service.switchScreen("modulation"))}}),
             gc.register(gs["workspace-screen-piano"].shortcut, () => service.runIfProject(() => service.switchScreen("piano"))),
             gc.register(gs["workspace-screen-project"].shortcut, () => service.runIfProject(() => service.switchScreen("project"))),
             gc.register(gs["workspace-screen-tap"].shortcut, () => service.runIfProject(() => service.switchScreen("tap"))),

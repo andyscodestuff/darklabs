@@ -28,6 +28,7 @@ import {RadioGroup} from "@opendaw/plugin-ui"
 import {CommunityLink} from "@/community/CommunityLink"
 import {CommunityTemplateAPI} from "@/community/CommunityTemplateAPI"
 import {CommunityTemplateIndex} from "@/community/CommunityTemplateIndex"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "TemplateBrowser")
 
@@ -171,10 +172,10 @@ export const TemplateBrowser = ({service, lifecycle, select, selectCommunity}: C
     replaceChildren(locations, (
         <RadioGroup lifecycle={locationsLifeSpan} model={location} elements={[
             {value: AssetLocation.Local, element: <Icon symbol={IconSymbol.UserFolder}/>, tooltip: "Templates on this computer"},
-            {
+            ...(StudioFeatures.community ? [{
                 value: AssetLocation.Community, element: <Icon symbol={IconSymbol.CommunityFolder}/>,
                 tooltip: "Templates shared on the openDAW community"
-            }
+            }] : [])
         ]} appearance={{framed: true, landscape: true}}/>
     ))
     lifecycle.own(location.subscribe(render))

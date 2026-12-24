@@ -1,4 +1,4 @@
-import {asInstanceOf, DefaultObservableValue, Errors, Option, RuntimeNotifier} from "@opendaw/lib-std"
+import {Arrays, asInstanceOf, DefaultObservableValue, Errors, Option, RuntimeNotifier} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {
     WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox
@@ -13,6 +13,7 @@ import {WclapDescriber} from "@/service/WclapDescriber"
 import {WclapNames} from "@/service/WclapNames"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {PluginActions} from "@/ui/plugins/PluginActions"
+import {StudioFeatures} from "@/StudioFeatures"
 
 export namespace SpotlightCreate {
     export type Wclap = {
@@ -70,6 +71,7 @@ export namespace SpotlightCreate {
         })
 
     export const wclaps = async (): Promise<ReadonlyArray<Wclap>> => {
+        if (!StudioFeatures.webclap) {return Arrays.empty()}
         const [published, stored] = await Promise.all([
             WclapCatalog.get().all().catch(() => []),
             WclapDescriber.stored().catch(() => [])

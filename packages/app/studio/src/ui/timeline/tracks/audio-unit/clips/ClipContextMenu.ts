@@ -14,6 +14,7 @@ import {HarmonyDetection} from "@/service/HarmonyDetection"
 import {StudioService} from "@/service/StudioService"
 import {AudioReversals} from "@/service/AudioReversals"
 import {RegionsShortcuts} from "@/ui/shortcuts/RegionsShortcuts"
+import {StudioFeatures} from "@/StudioFeatures"
 
 type Creation = {
     element: HTMLElement
@@ -77,7 +78,7 @@ export const installClipContextMenu = ({element, project, selection, capturing, 
                     hidden: clip.type !== "audio-clip",
                     shortcut: RegionsShortcuts["reverse-audio"].shortcut.format()
                 }).setTriggerProcedure(() => AudioReversals.reverseSelection(service, selection.selected())),
-                MenuItem.default({label: "Edit in Sample Editor", hidden: clip.type !== "audio-clip"})
+                MenuItem.default({label: "Edit in Sample Editor", hidden: !StudioFeatures.sampleEditor || clip.type !== "audio-clip"})
                     .setTriggerProcedure(() => {
                         if (clip.type === "audio-clip") {sampleEditor.openFile(clip.file).then(EmptyExec, console.warn)}
                     }),

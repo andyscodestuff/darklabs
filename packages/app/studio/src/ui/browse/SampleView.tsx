@@ -17,6 +17,7 @@ import {DragAndDrop} from "@/ui/DragAndDrop"
 import {ChopTrigger} from "@/ui/devices/instruments/PlayfieldDeviceEditor/ChopTrigger"
 import {StudioService} from "@/service/StudioService"
 import {WaveformIcon} from "@/ui/browse/WaveformIcon"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "Sample")
 
@@ -62,7 +63,7 @@ export const SampleView = ({
                              .setTriggerProcedure(() => sampleSelection.requestDevice(targets)),
                          MenuItem.default({label: "Auto-chop into Playfield", selectable: service.hasProfile})
                              .setTriggerProcedure(() => ChopTrigger.intoNewPlayfield(service, sample)),
-                         MenuItem.default({label: "Edit in Sample Editor", icon: IconSymbol.Waveform})
+                         MenuItem.default({label: "Edit in Sample Editor", hidden: !StudioFeatures.sampleEditor, icon: IconSymbol.Waveform})
                              .setTriggerProcedure(() => service.sampleEditor.openSample(sample).then(EmptyExec, console.warn)),
                          MenuItem.default({
                              label: "Edit Name & Bpm…",

@@ -37,6 +37,7 @@ import {DevicePiano} from "@/ui/browse/DevicePiano"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {MidiAccessButton} from "@/ui/header/MidiAccessButton"
 import {Runtime} from "@opendaw/lib-runtime"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "DeviceDialog")
 
@@ -67,7 +68,7 @@ const filter = {
     showWclaps: new DefaultObservableValue(true),
     showSoundfonts: new DefaultObservableValue(true),
     // the community's presets and scripts: offered and on in every studio, connected or not (founder, 2026-12-17)
-    showCommunity: new DefaultObservableValue(true)
+    showCommunity: new DefaultObservableValue(StudioFeatures.community)
 }
 
 const colorOf: Record<PresetCategoryKey, Color> = {
@@ -283,6 +284,7 @@ export namespace DeviceDialog {
                 // connected: the community takes presets straight from the studio; else the commons route via GitHub
                 ...(CommunityConnection.current.nonEmpty()
                     ? [{label: "Share on the community…", run: () => presets.sharePresetOnCommunity(preset)}]
+                    : !StudioFeatures.community ? []
                     : [{label: "Save for Community…", run: () => presets.savePresetForCommunity(preset)}])
             ]
         }
@@ -464,7 +466,7 @@ export namespace DeviceDialog {
         // in every studio, connected or not (display: contents keeps it one of the toggles' row)
         const communityToggle: HTMLElement = (
             <span style={{display: "contents"}}>
-                {toggle(filter.showCommunity, "Show what members shared on the openDAW Community", IconSymbol.CommunityFolder)}
+                {StudioFeatures.community && toggle(filter.showCommunity, "Show what members shared on the openDAW Community", IconSymbol.CommunityFolder)}
             </span>
         )
         const content: HTMLElement = (
@@ -477,7 +479,7 @@ export namespace DeviceDialog {
                         {toggle(filter.showUser, "Show what is stored on this device", IconSymbol.UserFolder)}
                         <div className="separator"/>
                         {toggle(filter.showPresets, "Show presets", IconSymbol.Folder)}
-                        {toggle(filter.showWclaps, "Show WebCLAP plugins", IconSymbol.WebClap)}
+                        {StudioFeatures.webclap && toggle(filter.showWclaps, "Show WebCLAP plugins", IconSymbol.WebClap)}
                         {category === "instrument" && toggle(filter.showSoundfonts, "Show soundfonts", IconSymbol.SoundFont)}
                     </div>
                     <div className="query">
@@ -568,7 +570,7 @@ export namespace DeviceDialog {
             SpotlightCreate.wclaps(),
             category === "instrument" ? DeviceCatalog.loadSoundfonts() : Promise.resolve([]),
             // the community's odPlugs not installed yet (an installed one is listed as its device)
-            CommunityAPI.get().odplugs().then(({plugins}) =>
+            !StudioFeatures.community ? Promise.resolve([]) : CommunityAPI.get().odplugs().then(({plugins}) =>
                 plugins.filter(plugin => !PluginCatalogue.added.some(({id}) => id === plugin.id)), (reason: unknown) => {
                 console.warn(reason)
                 return []

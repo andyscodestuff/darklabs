@@ -43,6 +43,7 @@ import {PresetDialogs} from "@/ui/browse/PresetDialogs"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {PluginActions} from "@/ui/plugins/PluginActions"
 import type {StudioService} from "@/service/StudioService"
+import {StudioFeatures} from "@/StudioFeatures"
 
 export type PresetCategoryKey = "instrument" | "audio-effect" | "midi-effect"
 export type PresetEffectKind = "audio-effect" | "midi-effect"
@@ -105,6 +106,7 @@ export class PresetService {
     // asks the community again (the list is a minute old at most): connected with the token, else anonymously (founder,
     // 2026-12-17: every studio shows what members shared)
     refreshCommunity(): void {
+        if (!StudioFeatures.community) {return}
         const connection = CommunityConnection.current.unwrapOrNull()
         CommunityPresetAPI.get().list(connection).then(presets => {
             if (CommunityConnection.current.unwrapOrNull()?.token === connection?.token) {this.#communityIndex.setValue(presets)}

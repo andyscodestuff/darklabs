@@ -7,6 +7,7 @@ import {Icon} from "@/ui/components/Icon"
 import {StudioService} from "@/service/StudioService"
 import {LiveRooms} from "@/service/LiveRooms"
 import {NeuralDemux} from "@/service/NeuralDemux.tsx"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "ActionButtons")
 
@@ -21,17 +22,19 @@ export const ActionButtons = ({service}: Construct) => (
                 onclick={() => service.newProject()}>
             <Icon symbol={IconSymbol.New}/><span>New Project</span>
         </button>
-        <button className="action" title="Jam with others in real time, share a link."
-                onclick={() => LiveRooms.connect(service)}>
-            <Icon symbol={IconSymbol.Connected}/><span>New Live Room</span>
-        </button>
+        {StudioFeatures.liveRooms && (
+            <button className="action" title="Jam with others in real time, share a link."
+                    onclick={() => LiveRooms.connect(service)}>
+                <Icon symbol={IconSymbol.Connected}/><span>New Live Room</span>
+            </button>
+        )}
         <button className="action" title="Load a project bundle (.odb) from disk."
                 onclick={() => service.importBundle()}>
             <Icon symbol={IconSymbol.Folder}/><span>Open Bundle</span>
         </button>
         <button className="action" title="Split a music file into drums, bass, vocals and other."
                 onclick={() => NeuralDemux.run(service).catch(EmptyExec)}>
-            <Icon symbol={IconSymbol.Robot}/><span>Neural Demux</span>
+            <Icon symbol={IconSymbol.Robot}/><span>Split Stems</span>
         </button>
     </div>
 )

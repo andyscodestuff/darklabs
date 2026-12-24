@@ -15,6 +15,7 @@ import {RadioGroup} from "@opendaw/plugin-ui"
 import {Colors} from "@opendaw/studio-enums"
 import {DemoProjectsList} from "@/ui/dashboard/DemoProjectsList"
 import {WclapUpdateNotice} from "@/ui/dashboard/WclapUpdateNotice"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "Resources")
 
@@ -40,11 +41,11 @@ export const Resources = ({lifecycle, service}: Construct) => {
                             {value: Scope.Demos, element: (<h3>Demos</h3>)},
                             {value: Scope.Samples, element: (<h3>Samples</h3>)},
                             {value: Scope.Soundfonts, element: (<h3>Soundfonts</h3>)},
-                            {value: Scope.WebClap, element: (
+                            ...(StudioFeatures.webclap ? [{value: Scope.WebClap, element: (
                                 <h3 className="webclap">WebCLAP<WclapUpdateNotice
                                     lifecycle={lifecycle} service={service}/></h3>
-                                )},
-                            {value: Scope.Plugins, element: (<h3>odPlug</h3>)}
+                            )}] : []),
+                            ...(StudioFeatures.community ? [{value: Scope.Plugins, element: (<h3>odPlug</h3>)}] : [])
                         ]}/>
             <div className="content" onInit={element => {
                 const scopeLifeCycle = lifecycle.own(new Terminator())

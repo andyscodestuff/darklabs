@@ -13,6 +13,7 @@ import {ModulatorReveal} from "@/ui/modulation/ModulatorReveal.ts"
 import {Editing, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {FxBundlerMacroBox} from "@opendaw/studio-boxes"
 import {MapTarget} from "@/ui/midi-mapping/MapTarget.ts"
+import {StudioFeatures} from "@/StudioFeatures"
 
 export const attachParameterContextMenu = <T extends PrimitiveValues>(editing: Editing,
                                                                       midiDevices: MIDILearning,
@@ -114,7 +115,7 @@ export const attachAssignmentDepthContextMenu = <T extends PrimitiveValues>(
 const modulationMenu = <T extends PrimitiveValues>(editing: Editing,
                                                    parameter: AutomatableParameterFieldAdapter<T>,
                                                    hidden?: boolean) =>
-    MenuItem.default({label: "Modulate", hidden}).setRuntimeChildrenProcedure(parent => {
+    MenuItem.default({label: "Modulate", hidden: hidden === true || !StudioFeatures.modulation}).setRuntimeChildrenProcedure(parent => {
         const context = parameter.context
         const target = parameter.modulationTarget
         const assignments = new Map(parameter.modulations

@@ -1,5 +1,5 @@
 import {isDefined, Terminator} from "@opendaw/lib-std"
-import {createElement, Frag, RouteLocation, Router} from "@opendaw/lib-jsx"
+import {createElement, Frag, PageFactory, RouteLocation, Router} from "@opendaw/lib-jsx"
 import {WorkspacePage} from "@/ui/workspace/WorkspacePage.tsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {ComponentsPage} from "@/ui/pages/ComponentsPage.tsx"
@@ -36,8 +36,33 @@ import {DemoModeRoute} from "@/service/StudioNavigation"
 import {SampleEditorPage} from "@/ui/pages/SampleEditorPage"
 import {SampleEditorRoute} from "@/service/SampleEditorService"
 import {ContestPage} from "@/ui/pages/contest/ContestPage"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const StandaloneRoutes: ReadonlySet<string> = new Set([SampleEditorRoute])
+
+type StudioRoute = { path: string, factory: PageFactory<StudioService> }
+
+const CommunityRoutes: ReadonlyArray<StudioRoute> = [
+    {path: CommunityConnectRoute, factory: CommunityConnectPage},
+    {path: "/contests/*", factory: ContestPage}
+]
+
+const InternalRoutes: ReadonlyArray<StudioRoute> = [
+    {path: "/manifesto", factory: ManifestoPage},
+    {path: "/icons", factory: IconsPage},
+    {path: "/components", factory: ComponentsPage},
+    {path: "/automation", factory: AutomationPage},
+    {path: "/errors", factory: ErrorsPage},
+    {path: "/upload", factory: SampleUploadPage},
+    {path: "/colors", factory: ColorsPage},
+    {path: "/graph", factory: GraphPage},
+    {path: "/signal-graph", factory: SignalGraphPage},
+    {path: "/stats", factory: DashboardPage},
+    {path: "/test", factory: TestPage},
+    {path: "/testing", factory: TestingPage},
+    {path: "/performance", factory: PerformancePage},
+    {path: "/performance/sample-read", factory: SampleReadPage}
+]
 
 export const App = (service: StudioService) => {
     const terminator = new Terminator()
@@ -73,36 +98,15 @@ export const App = (service: StudioService) => {
                     {path: "/storage/samples", factory: SampleFormatsPage},
                     {path: "/imprint", factory: ImprintPage},
                     {path: "/privacy", factory: PrivacyPage},
-                    {path: "/manifesto", factory: ManifestoPage},
                     {path: "/changelog", factory: ChangelogPage},
-                    {path: "/icons", factory: IconsPage},
-                    {path: SampleEditorRoute, factory: SampleEditorPage},
-                    {path: "/components", factory: ComponentsPage},
-                    {path: "/automation", factory: AutomationPage},
-                    {path: "/errors", factory: ErrorsPage},
-                    {path: "/upload", factory: SampleUploadPage},
-                    {path: "/colors", factory: ColorsPage},
-                    {path: "/graph", factory: GraphPage},
-                    {path: "/signal-graph", factory: SignalGraphPage},
-                    {path: "/stats", factory: DashboardPage},
-                    {
-                        path: "/users", factory: (context) => {
-                            history.replaceState(null, "", "/stats")
-                            return DashboardPage(context)
-                        }
-                    },
                     {path: "/open-bundle/*", factory: OpenBundlePage},
-                    {path: "/open-stage", factory: OpenBundlePage},
                     {path: "/open-project", factory: OpenProjectPage},
                     {path: "/open-template", factory: OpenTemplatePage},
-                    {path: CommunityConnectRoute, factory: CommunityConnectPage},
-                    {path: "/test", factory: TestPage},
-                    {path: "/testing", factory: TestingPage},
-                    {path: "/performance", factory: PerformancePage},
-                    {path: "/performance/sample-read", factory: SampleReadPage},
-                    {path: "/join/*", factory: JoinRoomPage},
-                    {path: "/contests/*", factory: ContestPage},
-                    {path: DemoModeRoute, factory: DemoModePage}
+                    {path: DemoModeRoute, factory: DemoModePage},
+                    ...(StudioFeatures.sampleEditor ? [{path: SampleEditorRoute, factory: SampleEditorPage}] : []),
+                    ...(StudioFeatures.liveRooms ? [{path: "/join/*", factory: JoinRoomPage}] : []),
+                    ...(StudioFeatures.community ? CommunityRoutes : []),
+                    ...(StudioFeatures.internalPages ? InternalRoutes : [])
                 ]}
             />
             <ChatOverlay lifecycle={terminator} service={service}/>

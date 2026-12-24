@@ -25,6 +25,7 @@ import {AudioOutputSelector} from "./AudioOutputSelector"
 import {MixerDeviceList} from "./MixerDeviceList"
 import {DeviceNavigation} from "./DeviceNavigation"
 import {MiniPeakMeter} from "./MiniPeakMeter"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "ChannelStrip")
 
@@ -229,7 +230,7 @@ export const ChannelStrip = ({lifecycle, service, adapter, compact, mastering}: 
             }
             if (isOutput) {
                 collector.addItems(
-                    MenuItem.default({label: "Auto-EQ..."})
+                    MenuItem.default({label: "Auto-EQ...", hidden: !StudioFeatures.analysis})
                         .setTriggerProcedure(() => AutoEqAction.run(service, adapter).catch(console.warn)))
             } else {
                 collector.addItems(

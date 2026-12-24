@@ -1,4 +1,4 @@
-import {Option} from "@opendaw/lib-std"
+import {Objects, Option} from "@opendaw/lib-std"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceFactory, DeviceHost, Devices, InstrumentFactories, InstrumentFactory} from "@opendaw/studio-adapters"
 import {EffectFactories, EffectFactory, PresetEntry, Project} from "@opendaw/studio-core"
@@ -6,6 +6,7 @@ import type {StudioService} from "@/service/StudioService"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {SpotlightEntry} from "@/ui/spotlight/SpotlightEntry"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const enum Group {Device, Plugin, UserPreset, StockPreset}
 
@@ -14,10 +15,10 @@ type Accepts = "audio" | "midi"
 type Owned = { readonly owner: Option<DeviceFactory>, readonly entry: SpotlightEntry }
 
 const instrumentOf = (key: string): Option<InstrumentFactory> =>
-    Option.wrap((InstrumentFactories.Named as Record<string, InstrumentFactory>)[key])
+    Option.wrap(StudioFeatures.offersDevice(key) ? (InstrumentFactories.Named as Record<string, InstrumentFactory>)[key] : null)
 
 const effectOf = (key: string): Option<EffectFactory> =>
-    Option.wrap((EffectFactories.MergedNamed as Record<string, EffectFactory>)[key])
+    Option.wrap(StudioFeatures.offersDevice(key) ? (EffectFactories.MergedNamed as Record<string, EffectFactory>)[key] : null)
 
 export namespace SpotlightCreateEntries {
     export const collect = (service: StudioService, wclaps: ReadonlyArray<SpotlightCreate.Wclap>): ReadonlyArray<SpotlightEntry> => {
@@ -77,10 +78,11 @@ export namespace SpotlightCreateEntries {
         })
         const childrenOf = (factory: DeviceFactory): ReadonlyArray<SpotlightEntry> =>
             presets.filter(({owner}) => owner.contains(factory)).map(({entry}) => entry)
-        const instruments = InstrumentFactories.sorted().map(([, factory]) => create(`Create ${factory.defaultName}`,
+        const instruments = InstrumentFactories.sorted().filter(([key]) => StudioFeatures.offersDevice(key)).map(([, factory]) => create(`Create ${factory.defaultName}`,
             [factory.defaultName, factory.briefDescription], [], factory.defaultIcon, "Instrument", Group.Device,
             Option.None, () => SpotlightCreate.instrument(service, factory), childrenOf(factory)))
-        const effects = [...EffectFactories.AudioList, ...EffectFactories.MidiList].map(factory => create(
+        const effects = Objects.entries(EffectFactories.MergedNamed)
+            .filter(([key]) => StudioFeatures.offersDevice(key)).map(([, factory]) => create(
             `Create ${factory.defaultName}`, [factory.defaultName, factory.briefDescription], [], factory.defaultIcon,
             factory.type === "audio" ? "Audio Effect" : "MIDI Effect", Group.Device, blocked(factory.type),
             () => SpotlightCreate.effect(service, factory), childrenOf(factory)))

@@ -36,6 +36,7 @@ import {NoteEditorShortcuts} from "@/ui/shortcuts/NoteEditorShortcuts"
 import {NoteGrouping} from "@/ui/timeline/editors/notes/NoteGrouping.ts"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
 import {NoteDrawDefaults} from "@/ui/timeline/editors/notes/NoteDrawDefaults.ts"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "NoteEditor")
 
@@ -245,7 +246,7 @@ export const NoteEditor =
         lifecycle.ownAll(
             shortcuts,
             shortcuts.register(NoteEditorShortcuts["toggle-step-recording"].shortcut,
-                () => stepRecording.setValue(!stepRecording.getValue())),
+                () => {if (StudioFeatures.stepRecording) {stepRecording.setValue(!stepRecording.getValue())}}),
             shortcuts.register(NoteEditorShortcuts["group-notes"].shortcut,
                 () => {NoteGrouping.group(editing, selection, NoteGrouping.lastMode.getValue())}),
             shortcuts.register(NoteEditorShortcuts["ungroup-notes"].shortcut,

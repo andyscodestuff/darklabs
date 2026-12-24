@@ -33,6 +33,7 @@ import {MonoConversions} from "@/service/MonoConversions"
 import {GrooveMenus} from "@/ui/grooves/GrooveMenus"
 import {HarmonyDetection} from "@/service/HarmonyDetection"
 import {Dialogs} from "@/ui/components/dialogs"
+import {StudioFeatures} from "@/StudioFeatures"
 
 type Construct = {
     element: Element
@@ -178,13 +179,13 @@ export const installRegionContextMenu =
                     hidden: region.type !== "audio-region",
                     shortcut: RegionsShortcuts["reverse-audio"].shortcut.format()
                 }).setTriggerProcedure(() => AudioReversals.reverseSelection(service, selection.selected())),
-                MenuItem.default({label: "Edit in Sample Editor", hidden: region.type !== "audio-region"})
+                MenuItem.default({label: "Edit in Sample Editor", hidden: !StudioFeatures.sampleEditor || region.type !== "audio-region"})
                     .setTriggerProcedure(() => {
                         if (isInstanceOf(region, AudioRegionBoxAdapter)) {
                             service.sampleEditor.openFile(region.file).then(EmptyExec, console.warn)
                         }
                     }),
-                MenuItem.default({label: "Convert to Clip"})
+                MenuItem.default({label: "Convert to Clip", hidden: !StudioFeatures.clipLauncher})
                     .setTriggerProcedure(() => region.trackBoxAdapter.ifSome(() => editing.modify(() => {
                         service.timeline.clips.visible.setValue(true)
                         const clip = RegionTransformer.toClip(region)

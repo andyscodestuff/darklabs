@@ -10,7 +10,10 @@ export namespace StudioFeatures {
     export const stepRecording: boolean = false
     export const clipLauncher: boolean = false
     export const harmonyTracks: boolean = false
+    export const noteChance: boolean = false
     export const internalPages: boolean = false
+    // reports visits and crashes to openDAW's own servers
+    export const telemetry: boolean = false
 
     const HiddenDevices: ReadonlySet<string> = new Set([
         "Apparat", "Werkstatt", "Spielwerk",

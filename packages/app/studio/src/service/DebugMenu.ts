@@ -9,11 +9,12 @@ import {IconSymbol} from "@opendaw/studio-enums"
 import {SyncLogService} from "@/service/SyncLogService"
 import {Dialogs} from "@/ui/components/dialogs"
 import {DemoModeRoute} from "@/service/StudioNavigation"
+import {StudioFeatures} from "@/StudioFeatures"
 
 export const createDebugMenu = (service: StudioService) => MenuItem.default({
     label: "Debug",
     icon: IconSymbol.Bug,
-    hidden: !StudioPreferences.settings.debug["enable-debug-menu"]
+    hidden: !StudioFeatures.internalPages || !StudioPreferences.settings.debug["enable-debug-menu"]
 }).setRuntimeChildrenProcedure(parent => parent.addMenuItem(
     MenuItem.header({label: "Debugging", icon: IconSymbol.System}),
     MenuItem.default({

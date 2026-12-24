@@ -8,6 +8,7 @@ import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {createDebugMenu} from "@/service/DebugMenu"
 import {LiveRooms} from "@/service/LiveRooms"
 import {NeuralDemux} from "@/service/NeuralDemux.tsx"
+import {StudioFeatures} from "@/StudioFeatures"
 
 export const populateStudioMenu = (service: StudioService) => {
     const Global = GlobalShortcuts
@@ -99,6 +100,7 @@ export const populateStudioMenu = (service: StudioService) => {
                     MenuItem.default({
                         label: "Join Live Room...",
                         icon: IconSymbol.Connected,
+                        hidden: !StudioFeatures.liveRooms,
                         separatorBefore: true
                     }).setTriggerProcedure(() => LiveRooms.connect(service)),
                     MenuItem.default({
@@ -110,6 +112,7 @@ export const populateStudioMenu = (service: StudioService) => {
                     }).setTriggerProcedure(() => service.toggleSoftwareKeyboard()),
                     MenuItem.default({
                         label: "Sample Editor",
+                        hidden: !StudioFeatures.sampleEditor,
                         separatorBefore: true,
                         icon: IconSymbol.Waveform
                     }).setTriggerProcedure(() => service.sampleEditor.navigate()),

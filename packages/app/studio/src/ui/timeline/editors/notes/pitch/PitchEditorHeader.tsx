@@ -12,6 +12,7 @@ import {BasicTab} from "@/ui/timeline/editors/notes/tabs/BasicTab.tsx"
 import {RandomTab} from "@/ui/timeline/editors/notes/tabs/RandomTab.tsx"
 import {ScaleTab} from "@/ui/timeline/editors/notes/tabs/ScaleTab.tsx"
 import {SplitTab} from "@/ui/timeline/editors/notes/tabs/SplitTab.tsx"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "PitchEditorHeader")
 
@@ -46,7 +47,8 @@ export const PitchEditorHeader = ({lifecycle, editing, modifyContext, selection,
             <RadioGroup lifecycle={lifecycle}
                         model={tab}
                         className="tabs"
-                        elements={TabLabels.map(([value, label]) => ({value, element: <span>{label}</span>, className: value}))}
+                        elements={TabLabels.filter(([value]) => StudioFeatures.noteChance || value === "basic" || value === "scale")
+                            .map(([value, label]) => ({value, element: <span>{label}</span>, className: value}))}
                         appearance={{color: Colors.shadow, activeColor: Colors.green}}/>
             <div className="panels">{panels.map(([, panel]) => panel)}</div>
         </div>

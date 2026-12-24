@@ -56,6 +56,7 @@ import JobWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {StorageFull} from "@/storage/StorageFull"
 import {StorageUsage} from "@/storage/StorageUsage"
+import {StudioFeatures} from "@/StudioFeatures"
 
 if ("stackTraceLimit" in Error) {Error.stackTraceLimit = 50}
 
@@ -105,7 +106,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     // purge identifiers written by the old client-side counting (§25 TDDDG)
     localStorage.removeItem("__id__")
     localStorage.removeItem("reported-latencies")
-    reportVisitor()
+    if (StudioFeatures.telemetry) {reportVisitor()}
     const audioWorklets = await Promises.tryCatch(AudioWorklets.createFor(context))
     if (audioWorklets.status === "rejected") {
         return panic(audioWorklets.error)
@@ -224,7 +225,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     })
     StorageFull.install(service.assetCache, () => StorageUsage.refresh().finally())
     replaceChildren(surface.ground, App(service))
-    Tour.install(service)
+    if (StudioFeatures.tour) {Tour.install(service)}
     AnimationFrame.start(window)
     installCursors()
     const opfsProbe = await Promises.tryCatch(Workers.Opfs.isAvailable())

@@ -8,13 +8,16 @@ import {openManual} from "@/ui/manuals"
 import {LiveRooms} from "@/service/LiveRooms"
 import {NeuralDemux} from "@/service/NeuralDemux"
 import {SpotlightEntry} from "@/ui/spotlight/SpotlightEntry"
+import {StudioFeatures} from "@/StudioFeatures"
 
 type Place = { readonly name: string, readonly keywords: ReadonlyArray<string>, readonly icon: IconSymbol, readonly open: () => void }
 
-const screens: ReadonlyArray<[Workspace.ScreenKeys, string, ReadonlyArray<string>]> = [
+type Screen = [Workspace.ScreenKeys, string, ReadonlyArray<string>]
+
+const screens: ReadonlyArray<Screen> = [
     ["default", "Arrangement", ["Timeline", "Tracks"]],
     ["mixer", "Mixer", []],
-    ["modulation", "Modulation", []],
+    ...(StudioFeatures.modulation ? [["modulation", "Modulation", []] satisfies Screen] : []),
     ["piano", "Piano Tutorial Mode", []],
     ["project", "Project Info", []],
     ["tap", "Match Tempo", ["Tap"]]
@@ -28,7 +31,6 @@ export namespace SpotlightStudioEntries {
             {name: "Preferences", keywords: ["Settings"], icon: IconSymbol.System, open: navigate("/preferences")},
             {name: "Storage", keywords: ["Samples", "Files"], icon: IconSymbol.Folder, open: navigate("/storage")},
             {name: "Manuals", keywords: ["Help", "Documentation"], icon: IconSymbol.Book, open: () => openManual("/manuals/")},
-            {name: "Manifesto", keywords: [], icon: IconSymbol.Heart, open: navigate("/manifesto")},
             {name: "Privacy", keywords: [], icon: IconSymbol.Lock, open: navigate("/privacy")},
             {name: "Imprint", keywords: [], icon: IconSymbol.Info, open: navigate("/imprint")}
         ]
@@ -46,7 +48,10 @@ export namespace SpotlightStudioEntries {
 
     export const actions = (service: StudioService): ReadonlyArray<SpotlightEntry> => [
         {name: "Project", keywords: ["New Project", "Empty"], icon: IconSymbol.New, run: () => service.newProject()},
-        {name: "Live Room", keywords: ["New Live Room", "Jam", "Session"], icon: IconSymbol.Connected, run: () => LiveRooms.connect(service)}
+        ...(StudioFeatures.liveRooms ? [{
+            name: "Live Room", keywords: ["New Live Room", "Jam", "Session"], icon: IconSymbol.Connected,
+            run: () => LiveRooms.connect(service)
+        }] : [])
     ].map(({name, keywords, icon, run}): SpotlightEntry => ({
         verb: "create", label: `Create New ${name}`, names: [name, ...keywords], qualifiers: [], icon, detail: "Studio",
         group: 0, disabled: Option.None, children: [], run: () => {run().catch(EmptyExec)}

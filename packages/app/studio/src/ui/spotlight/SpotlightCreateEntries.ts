@@ -3,12 +3,11 @@ import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceFactory, DeviceHost, Devices, InstrumentFactories, InstrumentFactory} from "@opendaw/studio-adapters"
 import {EffectFactories, EffectFactory, PresetEntry, Project} from "@opendaw/studio-core"
 import type {StudioService} from "@/service/StudioService"
-import {CommunityScript, CommunityScriptTarget} from "@/opendaw-api/CommunityIndex"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {SpotlightEntry} from "@/ui/spotlight/SpotlightEntry"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 
-const enum Group {Device, Plugin, UserPreset, StockPreset, Script}
+const enum Group {Device, Plugin, UserPreset, StockPreset}
 
 type Accepts = "audio" | "midi"
 
@@ -20,15 +19,8 @@ const instrumentOf = (key: string): Option<InstrumentFactory> =>
 const effectOf = (key: string): Option<EffectFactory> =>
     Option.wrap((EffectFactories.MergedNamed as Record<string, EffectFactory>)[key])
 
-const scriptDevices: Record<Exclude<CommunityScriptTarget, "project">, [DeviceFactory, Option<Accepts>]> = {
-    apparat: [InstrumentFactories.Named.Apparat, Option.None],
-    werkstatt: [EffectFactories.AudioNamed.Werkstatt, Option.wrap("audio")],
-    spielwerk: [EffectFactories.MidiNamed.Spielwerk, Option.wrap("midi")]
-}
-
 export namespace SpotlightCreateEntries {
-    export const collect = (service: StudioService, scripts: ReadonlyArray<CommunityScript>,
-                            wclaps: ReadonlyArray<SpotlightCreate.Wclap>): ReadonlyArray<SpotlightEntry> => {
+    export const collect = (service: StudioService, wclaps: ReadonlyArray<SpotlightCreate.Wclap>): ReadonlyArray<SpotlightEntry> => {
         const blocked = effectBlocker(service.hasProfile ? Option.wrap(service.project) : Option.None)
         const create = (label: string, names: ReadonlyArray<string>, qualifiers: ReadonlyArray<string>, icon: IconSymbol,
                         detail: string, group: Group, disabled: Option<string>, run: () => void,
@@ -68,14 +60,6 @@ export namespace SpotlightCreateEntries {
                         `${source} Chain`, group, blocked("midi"), () => SpotlightCreate.preset(service, entry))}]
             }
         })
-        const scriptEntries = scripts.flatMap((script): ReadonlyArray<Owned> => {
-            if (script.target === "project") {return []}
-            const [factory, accepts] = scriptDevices[script.target]
-            return [{owner: Option.wrap(factory), entry: create(`Create ${factory.defaultName} with ${script.name} script`,
-                [script.name], [factory.defaultName, ...script.tags], factory.defaultIcon,
-                `Script by ${script.author.name}`, Group.Script, accepts.flatMap(blocked),
-                () => SpotlightCreate.script(service, script))}]
-        })
         const wclapEntries = wclaps.flatMap((wclap): ReadonlyArray<SpotlightEntry> => {
             const {name, info} = wclap
             const vendor = info.vendor.length > 0 ? ` · ${info.vendor}` : ""
@@ -91,9 +75,8 @@ export namespace SpotlightCreateEntries {
                         `WebCLAP Note Effect${vendor}`, Group.Plugin, blocked("midi"), () => SpotlightCreate.wclap(service, wclap))]
             }
         })
-        const owned = [...presets, ...scriptEntries]
         const childrenOf = (factory: DeviceFactory): ReadonlyArray<SpotlightEntry> =>
-            owned.filter(({owner}) => owner.contains(factory)).map(({entry}) => entry)
+            presets.filter(({owner}) => owner.contains(factory)).map(({entry}) => entry)
         const instruments = InstrumentFactories.sorted().map(([, factory]) => create(`Create ${factory.defaultName}`,
             [factory.defaultName, factory.briefDescription], [], factory.defaultIcon, "Instrument", Group.Device,
             Option.None, () => SpotlightCreate.instrument(service, factory), childrenOf(factory)))
@@ -101,7 +84,7 @@ export namespace SpotlightCreateEntries {
             `Create ${factory.defaultName}`, [factory.defaultName, factory.briefDescription], [], factory.defaultIcon,
             factory.type === "audio" ? "Audio Effect" : "MIDI Effect", Group.Device, blocked(factory.type),
             () => SpotlightCreate.effect(service, factory), childrenOf(factory)))
-        return [...instruments, ...effects, ...wclapEntries, ...owned.map(({entry}) => entry)]
+        return [...instruments, ...effects, ...wclapEntries, ...presets.map(({entry}) => entry)]
     }
 
     const effectBlocker = (project: Option<Project>) => {

@@ -31,7 +31,6 @@ import {installAutoScroll} from "@/ui/AutoScroll"
 import {Config} from "@/ui/timeline/Config"
 import {UnitInsertion} from "./UnitInsertion"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
-import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 import {SoundfontImport} from "@/ui/browse/SoundfontImport"
 import {CreateTrackButtons} from "@/ui/browse/CreateTrackButtons"
 import {TourAnchors} from "@/ui/tour/TourAnchors"
@@ -136,7 +135,6 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
     const isNewUnit = (dragData: AnyDragData): boolean =>
         (dragData.type === "instrument" && dragData.device !== null)
         || (dragData.type === "preset" && (dragData.category === "instrument" || dragData.category === "audio-unit"))
-        || (dragData.type === "script" && dragData.script.target === "apparat")
         || dragData.type === "soundfont"
         || draggedPad(dragData).nonEmpty()
     lifecycle.ownAll(
@@ -170,11 +168,6 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
                     SoundfontImport.run(service, dragData.soundfont, Option.None, (project, factory) => asInstanceOf(project.api
                         .createInstrumentAt(factory, project.api.insertionBefore(anchor)).instrumentBox,
                         InstrumentDeviceSchemaBox)).catch(console.warn)
-                } else if (dragData.type === "script") {
-                    SpotlightCreate.script(service, dragData.script, Option.wrap(project => {
-                        return Option.wrap(project.api.createInstrumentAt(
-                            SpotlightCreate.ScriptHosts.apparat, project.api.insertionBefore(anchor)).instrumentBox)
-                    }))
                 }
             },
             enter: () => {},

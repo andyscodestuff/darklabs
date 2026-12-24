@@ -17,7 +17,6 @@ const screens: ReadonlyArray<[Workspace.ScreenKeys, string, ReadonlyArray<string
     ["modulation", "Modulation", []],
     ["piano", "Piano Tutorial Mode", []],
     ["project", "Project Info", []],
-    ["shadertoy", "Shadertoy", ["Visualizer"]],
     ["tap", "Match Tempo", ["Tap"]]
 ]
 
@@ -26,7 +25,6 @@ export namespace SpotlightStudioEntries {
         const navigate = (path: string) => () => RouteLocation.get().navigateTo(path)
         const places: ReadonlyArray<Place> = [
             {name: "Dashboard", keywords: ["Home", "Projects"], icon: IconSymbol.OpenDAW, open: () => service.switchScreen("dashboard")},
-            {name: "Scripting", keywords: ["Code Editor"], icon: IconSymbol.Code, open: navigate("/scripting")},
             {name: "Preferences", keywords: ["Settings"], icon: IconSymbol.System, open: navigate("/preferences")},
             {name: "Storage", keywords: ["Samples", "Files"], icon: IconSymbol.Folder, open: navigate("/storage")},
             {name: "Manuals", keywords: ["Help", "Documentation"], icon: IconSymbol.Book, open: () => openManual("/manuals/")},

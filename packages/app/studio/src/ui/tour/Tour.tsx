@@ -14,7 +14,6 @@ import {TourStep, TourSteps} from "./TourSteps"
 import {TourAnchor} from "./TourAnchor"
 import {TourCard} from "./TourCard"
 import {centerCard, frameRect, placeCard} from "./TourPlacement"
-import {DevicePreviewRoute} from "@/service/StudioNavigation"
 import {PanelType} from "@/ui/workspace/PanelType"
 
 export namespace Tour {
@@ -26,7 +25,7 @@ export namespace Tour {
             idle.value = optProfile.isEmpty()
             if (optProfile.isEmpty() || !wasIdle) {return}
             if (!StudioPreferences.settings.visibility["offer-studio-tour"]) {return}
-            if (RouteLocation.get().path.startsWith("/join") || RouteLocation.get().path === DevicePreviewRoute) {return}
+            if (RouteLocation.get().path.startsWith("/join")) {return}
             AnimationFrame.once(() => {
                 if (service.layout.screen.getValue() !== "default") {return}
                 offer(service)

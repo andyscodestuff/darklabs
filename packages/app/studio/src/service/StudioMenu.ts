@@ -7,7 +7,6 @@ import {StudioService} from "@/service/StudioService"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {createDebugMenu} from "@/service/DebugMenu"
 import {LiveRooms} from "@/service/LiveRooms"
-import {AgentConnectDialog} from "@/script/AgentConnectDialog"
 import {NeuralDemux} from "@/service/NeuralDemux.tsx"
 
 export const populateStudioMenu = (service: StudioService) => {
@@ -102,11 +101,6 @@ export const populateStudioMenu = (service: StudioService) => {
                         icon: IconSymbol.Connected,
                         separatorBefore: true
                     }).setTriggerProcedure(() => LiveRooms.connect(service)),
-                    service.agentConnection.state.getValue() === "off"
-                        ? MenuItem.default({label: "Connect Agent...", icon: IconSymbol.Robot})
-                            .setTriggerProcedure(() => AgentConnectDialog.show(service.agentConnection))
-                        : MenuItem.default({label: "Disconnect Agent", icon: IconSymbol.Robot})
-                            .setTriggerProcedure(() => service.agentConnection.disconnect()),
                     MenuItem.default({
                         label: "Show MIDI-Keyboard",
                         icon: IconSymbol.Piano,
@@ -115,12 +109,8 @@ export const populateStudioMenu = (service: StudioService) => {
                         checked: service.isSoftwareKeyboardVisible()
                     }).setTriggerProcedure(() => service.toggleSoftwareKeyboard()),
                     MenuItem.default({
-                        label: "Script Editor",
-                        separatorBefore: true,
-                        icon: IconSymbol.Code
-                    }).setTriggerProcedure(() => RouteLocation.get().navigateTo("/scripting")),
-                    MenuItem.default({
                         label: "Sample Editor",
+                        separatorBefore: true,
                         icon: IconSymbol.Waveform
                     }).setTriggerProcedure(() => service.sampleEditor.navigate()),
                     MenuItem.default({

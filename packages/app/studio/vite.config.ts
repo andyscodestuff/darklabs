@@ -32,7 +32,7 @@ export default defineConfig(({command}) => {
             }
         },
         optimizeDeps: {
-            exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util", "monaco-editor", "onnxruntime-web",
+            exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util", "onnxruntime-web",
                 "@opendaw/studio-icons", "@opendaw/studio-markdown", "@opendaw/studio-scrollbars"]
         },
         build: {

@@ -1,5 +1,5 @@
 import {PlaceholderDeviceEditor} from "@/ui/devices/PlaceholderDeviceEditor.tsx"
-import {LazyEditor} from "@/ui/devices/LazyEditor"
+import {RetiredDeviceEditor} from "@/ui/devices/RetiredDeviceEditor"
 import {PluginEditors} from "@/ui/plugins/PluginEditors"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {
@@ -32,7 +32,6 @@ import {FxBundlerDeviceEditor} from "@/ui/devices/fx-bundler/FxBundlerDeviceEdit
 import {FrequencySplitDeviceEditor} from "@/ui/devices/audio-effects/FrequencySplit/FrequencySplitDeviceEditor"
 import {EffectFactories as CoreEffectFactories} from "@opendaw/studio-core"
 import {
-    ApparatDeviceBoxAdapter,
     AudioBusBoxAdapter,
     AudioEffectCompositeBoxAdapter,
     AudioFxBundlerDeviceBoxAdapter,
@@ -50,11 +49,9 @@ import {
     InstrumentCompositeBoxAdapter,
     PlayfieldDeviceBoxAdapter,
     PlayfieldSampleBoxAdapter,
-    SpielwerkDeviceBoxAdapter,
     TapeDeviceBoxAdapter,
     UnknownAudioEffectDeviceBoxAdapter,
-    UnknownMidiEffectDeviceBoxAdapter,
-    WerkstattDeviceBoxAdapter
+    UnknownMidiEffectDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
 import {ModularDeviceEditor} from "@/ui/devices/audio-effects/ModularDeviceEditor.tsx"
 import {asDefined, Lifecycle} from "@opendaw/lib-std"
@@ -97,12 +94,9 @@ export namespace DeviceEditorFactory {
                                        deviceHost={deviceHost}
                                        icon={CoreEffectFactories.MidiNamed.MidiFxBundler.defaultIcon}/>
             ),
-            visitSpielwerkDeviceBox: (box: SpielwerkDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/midi-effects/SpielwerkDeviceEditor"), ({SpielwerkDeviceEditor}) => (
-                <SpielwerkDeviceEditor lifecycle={lifecycle}
-                                       service={service}
-                                       adapter={service.project.boxAdapters.adapterFor(box, SpielwerkDeviceBoxAdapter)}
-                                       deviceHost={deviceHost}/>
-            ))
+            visitSpielwerkDeviceBox: (box: SpielwerkDeviceBox) => (
+                <RetiredDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
+            )
         }), `No MidiEffectDeviceEditor found for ${box}`)
 
     export const toInstrumentDeviceEditor = (service: StudioService,
@@ -114,12 +108,9 @@ export namespace DeviceEditorFactory {
                 <PlaceholderDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
             ),
             visitSchemaBox: (box: SchemaBox) => PluginEditors.of({lifecycle, service, box, deviceHost}),
-            visitApparatDeviceBox: (box: ApparatDeviceBox) => LazyEditor.of(lifecycle, () => import("./instruments/ApparatDeviceEditor"), ({ApparatDeviceEditor}) => (
-                <ApparatDeviceEditor lifecycle={lifecycle}
-                                     service={service}
-                                     adapter={service.project.boxAdapters.adapterFor(box, ApparatDeviceBoxAdapter)}
-                                     deviceHost={deviceHost}/>
-            )),
+            visitApparatDeviceBox: (box: ApparatDeviceBox) => (
+                <RetiredDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
+            ),
             visitTapeDeviceBox: (box: TapeDeviceBox): JsxValue => (
                 <TapeDeviceEditor lifecycle={lifecycle}
                                   service={service}
@@ -232,11 +223,8 @@ export namespace DeviceEditorFactory {
                                    adapter={service.project.boxAdapters.adapterFor(box, WclapDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
             ),
-            visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/WerkstattDeviceEditor"), ({WerkstattDeviceEditor}) => (
-                <WerkstattDeviceEditor lifecycle={lifecycle}
-                                       service={service}
-                                       adapter={service.project.boxAdapters.adapterFor(box, WerkstattDeviceBoxAdapter)}
-                                       deviceHost={deviceHost}/>
-            ))
+            visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => (
+                <RetiredDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
+            )
         }), `No AudioEffectDeviceEditor found for ${box}`)
 }

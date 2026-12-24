@@ -33,13 +33,11 @@
     "@opendaw/studio-markdown": "^0.0.19",
     "@opendaw/studio-matchering": "^0.0.17",
     "@opendaw/studio-p2p": "^0.0.60",
-    "@opendaw/studio-scripting": "^0.1.6",
     "@opendaw/studio-scrollbars": "^0.0.13",
     "@types/d3-force": "^3.0.10",
     "d3-force": "^3.0.0",
     "force-graph": "^1.50.1",
-    "jszip": "^3.10.1",
-    "monaco-editor": "^0.54.0"
+    "jszip": "^3.10.1"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",

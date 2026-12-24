@@ -1,22 +1,18 @@
 import {asInstanceOf, DefaultObservableValue, Errors, Option, RuntimeNotifier} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {Box} from "@opendaw/lib-box"
 import {
-    ApparatDeviceBox, SpielwerkDeviceBox, WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox, WerkstattDeviceBox
+    WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox
 } from "@opendaw/studio-boxes"
 import {
-    DeviceHost, Devices, InstrumentBox, InstrumentFactories, InstrumentFactory, ScriptCompiler, WclapPluginInfo
+    DeviceHost, Devices, InstrumentBox, InstrumentFactories, InstrumentFactory, WclapPluginInfo
 } from "@opendaw/studio-adapters"
 import {AudioUnitInsertion, EffectFactories, EffectFactory, PresetEntry, Project, WclapBoxes, WclapStates, WclapStorage} from "@opendaw/studio-core"
 import type {StudioService} from "@/service/StudioService"
-import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
-import {CommunityScript, CommunityScriptTarget} from "@/opendaw-api/CommunityIndex"
 import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {WclapNames} from "@/service/WclapNames"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {PluginActions} from "@/ui/plugins/PluginActions"
-import {ScriptCompilers} from "@/ui/devices/ScriptCompilers"
 
 export namespace SpotlightCreate {
     export type Wclap = {
@@ -72,69 +68,6 @@ export namespace SpotlightCreate {
                     return service.presets.activatePreset(entry)
             }
         })
-
-    export type ScriptTarget = Exclude<CommunityScriptTarget, "project">
-
-    export const ScriptHosts = {
-        apparat: InstrumentFactories.Apparat,
-        werkstatt: EffectFactories.AudioNamed.Werkstatt,
-        spielwerk: EffectFactories.MidiNamed.Spielwerk
-    } as const
-
-    // creates the host device of a dropped script, None when it cannot go there
-    export type ScriptPlacement = (project: Project) => Option<Box>
-
-    export const script = (service: StudioService, script: CommunityScript,
-                           place: Option<ScriptPlacement> = Option.None): void =>
-        withProject(service, async project => {
-            const source = await Promises.tryCatch(CommunityAPI.get().loadSource(script))
-            if (source.status === "rejected") {
-                console.warn(source.error)
-                RuntimeNotifier.notify({message: `Could not load the script '${script.name}'.`, icon: "Warning"})
-                return
-            }
-            const {target} = script
-            if (target === "project") {return}
-            const config = ScriptCompilers[scriptConfigs[target]]
-            const compiler = ScriptCompiler.create(config)
-            const userCode = compiler.stripHeader(source.value)
-            const created: Option<ScriptCompiler.ScriptDeviceBox> = project.editing.modify(() => {
-                const box = place.match({
-                    none: () => createScriptDevice(service, target),
-                    some: placement => placement(project)
-                        .flatMap(box => isScriptDevice(box) ? Option.wrap(box) : Option.None)
-                })
-                // no header yet: an editor mounting before the compile below loads nothing
-                box.ifSome(box => box.code.setValue(userCode))
-                return box
-            }).flatMap(box => box)
-            await created.match({
-                none: async () => {
-                    if (place.isEmpty()) {RuntimeNotifier.notify({message: "Select a track that takes this effect first.", icon: "Info"})}
-                },
-                some: box => compiler.compile(service.audioContext, project.editing, box, userCode, true)
-            })
-        })
-
-    export const scriptConfigs = {apparat: "Apparat", werkstatt: "Werkstatt", spielwerk: "Spielwerk"} as const
-
-    const isScriptDevice = (box: Box): box is ScriptCompiler.ScriptDeviceBox =>
-        box instanceof ApparatDeviceBox || box instanceof WerkstattDeviceBox || box instanceof SpielwerkDeviceBox
-
-    const createScriptDevice = (service: StudioService, target: ScriptTarget)
-        : Option<ScriptCompiler.ScriptDeviceBox> => {
-        const {project} = service
-        switch (target) {
-            case "apparat":
-                return Option.wrap(asInstanceOf(createInstrument(service, InstrumentFactories.Apparat), ApparatDeviceBox))
-            case "werkstatt":
-                return effectField(project, "audio").map(field => asInstanceOf(
-                    EffectFactories.AudioNamed.Werkstatt.create(project, field, field.pointerHub.incoming().length), WerkstattDeviceBox))
-            case "spielwerk":
-                return effectField(project, "midi").map(field => asInstanceOf(
-                    EffectFactories.MidiNamed.Spielwerk.create(project, field, field.pointerHub.incoming().length), SpielwerkDeviceBox))
-        }
-    }
 
     export const wclaps = async (): Promise<ReadonlyArray<Wclap>> => {
         const [published, stored] = await Promise.all([

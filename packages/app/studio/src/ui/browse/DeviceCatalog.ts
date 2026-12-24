@@ -2,17 +2,12 @@ import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, Procedure
 import {Box, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
-import {InstrumentFactories, InstrumentFactory, PluginCatalogue, PluginEditorContext, PluginManifest, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
+import {InstrumentFactories, InstrumentFactory, PluginCatalogue, PluginEditorContext, PluginManifest, PresetDecoder, Soundfont} from "@opendaw/studio-adapters"
 import {EffectFactories, EffectFactory, PresetEntry, Project, SampleStorage, SoundfontStorage, WclapBoxes, WclapStates,
     PluginFactories, PluginLoader, PluginPackages, WclapStorage} from "@opendaw/studio-core"
 import {OpenSoundfontAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
-import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
-import {CommunityScript} from "@/opendaw-api/CommunityIndex"
 import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
-import {CommunityConnection} from "@/community/CommunityConnection"
-import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
-import {CommunityScriptIndex} from "@/community/CommunityScriptIndex"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {deviceKeyOf} from "@/ui/browse/PresetService"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
@@ -20,7 +15,7 @@ import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
-import {ScriptCompilers} from "@/ui/devices/ScriptCompilers"
+import {StudioFeatures} from "@/StudioFeatures"
 
 // a device, preset, script or plugin applied at a slot: `apply` runs inside an unmarked modify, `settle` after it
 export interface DeviceCandidate {
@@ -29,7 +24,7 @@ export interface DeviceCandidate {
     settle(service: StudioService): Promise<void>
 }
 
-export type DeviceEntryKind = "device" | "user-preset" | "stock-preset" | "community-preset" | "script" | "community-script" | "wclap"
+export type DeviceEntryKind = "device" | "user-preset" | "stock-preset" | "community-preset" | "wclap"
     | "soundfont" | "community-plugin"
 
 export type DeviceFact = { readonly label: string, readonly value: string, readonly href?: string }
@@ -70,9 +65,6 @@ export namespace DeviceCatalog {
 
     export type Sources = {
         readonly presets: ReadonlyArray<PresetEntry>
-        readonly scripts: ReadonlyArray<CommunityScript>
-        // the openDAW Community's device scripts, while this studio is connected to it
-        readonly communityScripts: ReadonlyArray<CommunityScriptIndex.Entry>
         readonly wclaps: ReadonlyArray<SpotlightCreate.Wclap>
         // the odPlugs shared on the openDAW Community that are not installed when the browser opens
         readonly odplugs: ReadonlyArray<OdplugIndexEntry>
@@ -109,7 +101,7 @@ export namespace DeviceCatalog {
     }
 
     export const rankOf: Readonly<Record<DeviceEntryKind, int>> = {
-        "device": 0, "user-preset": 1, "stock-preset": 2, "community-preset": 3, "script": 4, "community-script": 4, "wclap": 5,
+        "device": 0, "user-preset": 1, "stock-preset": 2, "community-preset": 3, "wclap": 5,
         "soundfont": 6, "community-plugin": 7
     }
 
@@ -148,12 +140,16 @@ export namespace DeviceCatalog {
     const stockDevicesFor = (slot: DeviceSlot): ReadonlyArray<Stock> => {
         switch (DeviceSlot.categoryOf(slot)) {
             case "audio-effect":
-                return Object.entries(EffectFactories.AudioNamed).map(([key, factory]) => effectStock(key, factory, "Stock audio effect"))
+                return Object.entries(EffectFactories.AudioNamed)
+                    .filter(([key]) => StudioFeatures.offersDevice(key))
+                    .map(([key, factory]) => effectStock(key, factory, "Stock audio effect"))
             case "midi-effect":
-                return Object.entries(EffectFactories.MidiNamed).map(([key, factory]) => effectStock(key, factory, "Stock MIDI effect"))
+                return Object.entries(EffectFactories.MidiNamed)
+                    .filter(([key]) => StudioFeatures.offersDevice(key))
+                    .map(([key, factory]) => effectStock(key, factory, "Stock MIDI effect"))
             case "instrument":
                 return InstrumentFactories.sorted()
-                    .filter(([_key, factory]) => DeviceSlot.acceptsInstrument(slot, factory))
+                    .filter(([key, factory]) => StudioFeatures.offersDevice(key) && DeviceSlot.acceptsInstrument(slot, factory))
                     .map(([key, factory]) => ({
                         key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
                         brief: factory.briefDescription, description: factory.description, kindLabel: "Stock instrument",
@@ -260,32 +256,6 @@ export namespace DeviceCatalog {
             apply: (project, slot, bytes, keepTimeline) => DeviceSlot.placePreset(project, slot, bytes, "", keepTimeline)
         })
 
-    const scriptEntry = (script: CommunityScript, target: SpotlightCreate.ScriptTarget, host: Stock): DeviceEntry => ({
-        key: `script:${script.uuid}`, kind: "script", local: false, name: script.name, brief: script.description,
-        caption: `Commons script for ${host.name}`, description: script.description, icon: host.icon,
-        iconUrl: host.iconUrl, deviceKey: host.key,
-        facts: [{label: "Author", value: script.author.name}, {label: "License", value: script.license}],
-        tags: script.tags, preset: Option.None, bundle: Option.None, download: Option.None,
-        prepare: async () => {
-            const source = await CommunityAPI.get().loadSource(script)
-            const compiler = ScriptCompiler.create(ScriptCompilers[SpotlightCreate.scriptConfigs[target]])
-            const userCode = compiler.stripHeader(source)
-            const created: { box: Option<ScriptCompiler.ScriptDeviceBox> } = {box: Option.None}
-            return {
-                offersTimeline: false,
-                apply: (project, slot) => {
-                    created.box = host.apply(project, slot).map(box => box as ScriptCompiler.ScriptDeviceBox)
-                    created.box.ifSome(box => box.code.setValue(userCode))
-                    return created.box.nonEmpty()
-                },
-                settle: service => created.box.match({
-                    none: () => Promise.resolve(),
-                    some: box => compiler.compile(service.audioContext, service.project.editing, box, userCode, true)
-                })
-            }
-        }
-    })
-
     // the list's one line: the description's first sentence, the vendor while the catalogue has none
     const firstSentence = (text: string): string => text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text
 
@@ -364,37 +334,6 @@ export namespace DeviceCatalog {
         }
     })
 
-    // a script published on the openDAW Community, loaded with the connection's token when applied
-    const communityScriptEntry = (script: CommunityScriptIndex.Entry, target: SpotlightCreate.ScriptTarget, host: Stock): DeviceEntry => ({
-        key: `community-script:${script.id}`, kind: "community-script", local: false, name: script.name, brief: script.description,
-        caption: `Community script for ${host.name}`, description: script.description, icon: host.icon,
-        iconUrl: host.iconUrl, deviceKey: host.key,
-        facts: [
-            {label: "Author", value: script.author.displayName, href: script.profile},
-            {label: "Likes", value: String(script.likeCount)},
-            {label: "Published", value: new Date(script.published).toLocaleDateString(undefined, {year: "numeric", month: "short", day: "numeric"})}
-        ],
-        tags: [], preset: Option.None, bundle: Option.None, download: Option.None,
-        prepare: async () => {
-            const source = await CommunityScriptAPI.get().loadSource(script, CommunityConnection.current.unwrapOrNull())
-            const compiler = ScriptCompiler.create(ScriptCompilers[SpotlightCreate.scriptConfigs[target]])
-            const userCode = compiler.stripHeader(source)
-            const created: { box: Option<ScriptCompiler.ScriptDeviceBox> } = {box: Option.None}
-            return {
-                offersTimeline: false,
-                apply: (project, slot) => {
-                    created.box = host.apply(project, slot).map(box => box as ScriptCompiler.ScriptDeviceBox)
-                    created.box.ifSome(box => box.code.setValue(userCode))
-                    return created.box.nonEmpty()
-                },
-                settle: service => created.box.match({
-                    none: () => Promise.resolve(),
-                    some: box => compiler.compile(service.audioContext, service.project.editing, box, userCode, true)
-                })
-            }
-        }
-    })
-
     const CommunityPluginKinds: Record<string, string> = {"instrument": "instrument", "audio-effect": "audio effect", "midi-effect": "MIDI effect"}
 
     // an odPlug shared on the openDAW Community: picked (or loaded, above the auto load limit) it is installed and its
@@ -421,12 +360,10 @@ export namespace DeviceCatalog {
         }
     })
 
-    export const entriesFor = (slot: DeviceSlot, {presets, scripts, communityScripts, wclaps, odplugs, soundfonts}: Sources): ReadonlyArray<DeviceEntry> => {
+    export const entriesFor = (slot: DeviceSlot, {presets, wclaps, odplugs, soundfonts}: Sources): ReadonlyArray<DeviceEntry> => {
         const category = DeviceSlot.categoryOf(slot)
         const stocks = stocksFor(slot)
         const stockByKey = new Map(stocks.map(stock => [stock.key, stock]))
-        const scriptTarget: SpotlightCreate.ScriptTarget = category === "instrument" ? "apparat" : category === "audio-effect" ? "werkstatt" : "spielwerk"
-        const scriptHost = stockByKey.get(SpotlightCreate.scriptConfigs[scriptTarget])
         const wclapKind: WclapDescriber.Kind = category === "instrument" ? "instrument" : category === "audio-effect" ? "audio-effect" : "note-effect"
         const wclapStock = wclapKind === "note-effect" ? "WclapMidi" : "Wclap"
         return [
@@ -446,13 +383,6 @@ export namespace DeviceCatalog {
                 if (category === "midi-effect" && entry.category === "midi-effect-chain") {return [chainEntry(slot, entry, "MIDI effect")]}
                 return []
             }),
-            ...(isDefined(scriptHost)
-                ? scripts.filter(script => script.target === scriptTarget).map(script => scriptEntry(script, scriptTarget, scriptHost))
-                : []),
-            ...(isDefined(scriptHost)
-                ? communityScripts.filter(script => script.kind === scriptTarget)
-                    .map(script => communityScriptEntry(script, scriptTarget, scriptHost))
-                : []),
             ...soundfonts.flatMap(source => {
                 const player = PluginPackages.accepting("soundfont").flatMap(({manifest: {key}}) => Option.wrap(stockByKey.get(key)))
                     .unwrapOrUndefined()

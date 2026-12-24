@@ -167,10 +167,6 @@ export const GlobalShortcutsFactory = ShortcutValidator.validate({
         shortcut: Shortcut.of(Key.Digit5, {shift}),
         description: "Go to project settings"
     },
-    "workspace-screen-shadertoy": {
-        shortcut: Shortcut.of(Key.Digit6, {shift}),
-        description: "Go to shader visualizer"
-    },
     "workspace-screen-tap": {
         shortcut: Shortcut.of(Key.Digit7, {shift}),
         description: "Go to tap tempo"

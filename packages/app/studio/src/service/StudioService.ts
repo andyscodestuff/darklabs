@@ -88,16 +88,13 @@ import {AudioUnitType} from "@opendaw/studio-enums"
 import {Surface} from "@/ui/surface/Surface"
 import {SoftwareMIDIPanel} from "@/ui/software-midi/SoftwareMIDIPanel"
 import {Mixdowns} from "@/service/Mixdowns"
-import {ShadertoyState} from "@/ui/shadertoy/ShadertoyState"
 import {CodeEditorState} from "@/ui/code-editor/CodeEditorState"
-import {CompositeOverviewState} from "@/ui/composite-overview/CompositeOverviewState"
 import {RoomAwareness} from "@/service/RoomAwareness"
 import {MidiAccessOnLoad} from "@/service/MidiAccessOnLoad"
 import {ArmedCaptures} from "@/service/ArmedCaptures"
 import type {ChatService} from "@/chat/ChatService"
 import {CallService} from "@/call/CallService"
 import {FollowService} from "@/follow/FollowService"
-import {AgentConnection} from "@/script/AgentConnection"
 import {StudioAssetCache} from "@/storage/StudioAssetCache"
 
 /**
@@ -152,7 +149,6 @@ export class StudioService implements ProjectEnv {
     readonly engine = new EngineFacade()
     readonly engineErrors = new Notifier<Event>()
     readonly presets = new PresetService(this)
-    readonly agentConnection = new AgentConnection(this)
     readonly materialAnalyzer = new AudioMaterialAnalyzer(STRETCH_WASM_URL)
 
     readonly #softwareKeyboardLifeCycle = new Terminator()
@@ -169,7 +165,6 @@ export class StudioService implements ProjectEnv {
     readonly #callService = new MutableObservableOption<CallService>()
     readonly #followService = new MutableObservableOption<FollowService>()
 
-    #shadertoyState: Option<ShadertoyState> = Option.None
     #factoryFooterLabel: Option<Provider<FooterLabel>> = Option.None
     regionModifierInProgress: boolean = false
 
@@ -435,7 +430,6 @@ export class StudioService implements ProjectEnv {
     get callService(): MutableObservableOption<CallService> {return this.#callService}
     get followService(): MutableObservableOption<FollowService> {return this.#followService}
 
-    get optShadertoyState(): Option<ShadertoyState> {return this.#shadertoyState}
     get activeCodeEditor(): MutableObservableOption<CodeEditorState> {return this.#activeCodeEditor}
 
     get visibleCodeEditor(): Option<CodeEditorState> {
@@ -447,14 +441,7 @@ export class StudioService implements ProjectEnv {
         const existing = this.visibleCodeEditor.unwrapOrNull()
         const previousScreen = isDefined(existing) ? existing.previousScreen ?? state.previousScreen : state.previousScreen
         this.layout.screen.setValue(null)
-        if (state.type === "script") {
-            const returnTo: Option<CompositeOverviewState> = !isDefined(existing) ? state.returnTo
-                : existing.type === "composite" ? Option.wrap(existing)
-                    : existing.type === "script" ? existing.returnTo : Option.None
-            this.#activeCodeEditor.wrap({...state, previousScreen, returnTo})
-        } else {
-            this.#activeCodeEditor.wrap({...state, previousScreen})
-        }
+        this.#activeCodeEditor.wrap({...state, previousScreen})
         this.switchScreen(this.#screenOf(state))
     }
 
@@ -462,27 +449,17 @@ export class StudioService implements ProjectEnv {
         const visible = this.visibleCodeEditor.nonEmpty()
         const current = this.#activeCodeEditor.unwrapOrNull()
         const previousScreen = isDefined(current) ? current.previousScreen : null
-        const returnTo: Option<CompositeOverviewState> =
-            isDefined(current) && current.type === "script" ? current.returnTo : Option.None
         this.#activeCodeEditor.clear()
         if (visible) {
             // Defer the screen switch to avoid cascading UI updates during synchronous
             // box deletion. Switching the screen triggers DevicePanel re-evaluation which
             // clears mounts before remaining pointerHub onRemoved events have finished.
-            queueMicrotask(() => {
-                if (returnTo.nonEmpty() && returnTo.unwrap().composite.box.isAttached()) {
-                    this.openCodeEditor(returnTo.unwrap())
-                } else {
-                    this.layout.screen.setValue(previousScreen ?? "default")
-                }
-            })
+            queueMicrotask(() => this.layout.screen.setValue(previousScreen ?? "default"))
         }
     }
 
     #screenOf(state: CodeEditorState): Workspace.ScreenKeys {
         switch (state.type) {
-            case "script":
-                return "code"
             case "composite":
                 return "layers"
             case "midi-mapping":
@@ -530,7 +507,6 @@ export class StudioService implements ProjectEnv {
                 console.debug(`switch to %c${meta.name}%c`, "color: hsl(25, 69%, 63%)", "color: inherit")
                 const {timelineBoxAdapter, userEditingManager} = project
                 range.showUnitInterval(0, PPQN.fromSignature(9, 1))
-                this.#shadertoyState = Option.wrap(lifeTime.own(new ShadertoyState(project)))
                 //
                 // -------------------------------
                 // Show views if content available

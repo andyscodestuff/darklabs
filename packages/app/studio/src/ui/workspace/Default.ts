@@ -249,33 +249,6 @@ export const DefaultWorkspace = Object.freeze({
             constrains: {type: "flex", minSize: 0, flex: 1}
         }
     },
-    "shadertoy": {
-        name: "Shadertoy",
-        icon: IconSymbol.Shadertoy,
-        content: {
-            type: "layout",
-            orientation: "horizontal",
-            contents: [
-                PanelState.create({
-                    type: "panel",
-                    name: "Preview",
-                    icon: IconSymbol.Shadertoy,
-                    panelType: PanelType.ShadertoyPreview,
-                    constrains: {type: "flex", minSize: 320, flex: 1}
-                }),
-                PanelState.create({
-                    type: "panel",
-                    name: "Editor",
-                    icon: IconSymbol.Generator,
-                    panelType: PanelType.ShadertoyEditor,
-                    constrains: {type: "flex", minSize: 0, flex: 1},
-                    notPopoutable: true
-                })
-            ],
-            constrains: {type: "flex", minSize: 0, flex: 1}
-        }
-    },
-    "code": editorScreen("Code", "Code Editor", IconSymbol.Code, PanelType.CodeEditor),
     "layers": editorScreen("Layers", "All Layers", IconSymbol.CompositeOverview, PanelType.CompositeOverview),
     "midi-mapping": editorScreen("MIDI Mapping", "Mapping", IconSymbol.Midi, PanelType.MIDIMapping),
     "tap": {

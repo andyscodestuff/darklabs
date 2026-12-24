@@ -16,8 +16,6 @@ import type {StudioService} from "@/service/StudioService"
 import {Icon} from "@/ui/components/Icon"
 import {Surface} from "@/ui/surface/Surface"
 import {openManual} from "@/ui/manuals"
-import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
-import {CommunityScript} from "@/opendaw-api/CommunityIndex"
 import {SpotlightVerbDefinition, SpotlightVerbs} from "@/ui/spotlight/SpotlightVerbs"
 import {SpotlightEntry} from "@/ui/spotlight/SpotlightEntry"
 import {SpotlightCreateEntries} from "@/ui/spotlight/SpotlightCreateEntries"
@@ -62,7 +60,6 @@ export class Spotlight {
         this.#position = Option.wrap(position)
         const lifecycle = new Terminator()
         this.#session = Option.wrap(lifecycle)
-        const scripts = lifecycle.own(new DefaultObservableValue<ReadonlyArray<CommunityScript>>([]))
         const wclaps = lifecycle.own(new DefaultObservableValue<ReadonlyArray<SpotlightCreate.Wclap>>([]))
         const samples = lifecycle.own(new DefaultObservableValue<ReadonlyArray<SpotlightSample>>([]))
         const entries = lifecycle.own(new DefaultObservableValue<ReadonlyArray<SpotlightEntry>>([]))
@@ -124,7 +121,7 @@ export class Spotlight {
                 none: () => {
                     verbIcon.classList.toggle("hidden", verb.isEmpty())
                     scopeChip.classList.add("hidden")
-                    input.placeholder = "Type a device, preset, script, sample or place..."
+                    input.placeholder = "Type a device, preset, sample or place..."
                 },
                 some: parent => {
                     verbIcon.classList.add("hidden")
@@ -206,7 +203,7 @@ export class Spotlight {
         const refresh = () => {
             entries.setValue([...SpotlightStudioEntries.places(service), ...SpotlightStudioEntries.actions(service),
                 ...SpotlightStudioEntries.opens(service),
-                ...SpotlightCreateEntries.collect(service, scripts.getValue(), wclaps.getValue()),
+                ...SpotlightCreateEntries.collect(service, wclaps.getValue()),
                 ...SpotlightSampleEntries.collect(service, samples.getValue())])
             renderHelp()
             render()
@@ -220,7 +217,6 @@ export class Spotlight {
         updatePosition()
         lifecycle.ownAll(
             selected.subscribe(renderSelection),
-            scripts.subscribe(refresh),
             wclaps.subscribe(refresh),
             samples.subscribe(refresh),
             presets.userIndex.subscribe(refresh),
@@ -310,9 +306,6 @@ export class Spotlight {
                 }
             }
         )
-        CommunityAPI.get().scripts().then(index => {
-            if (this.#session.contains(lifecycle)) {scripts.setValue(index.scripts)}
-        })
         SpotlightCreate.wclaps().then(list => {
             if (this.#session.contains(lifecycle)) {wclaps.setValue(list)}
         })

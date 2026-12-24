@@ -15,9 +15,6 @@ import {BrowserPanel} from "@/ui/browse/BrowserPanel.tsx"
 import {NotePadPanel} from "@/ui/NotePadPanel"
 import {FlexSpace} from "./FlexSpace"
 import {PianoModePanel} from "@/ui/piano-panel/PianoModePanel.tsx"
-import {ShadertoyPreview} from "@/ui/shadertoy/ShadertoyPreview"
-import {ShadertoyEditor} from "@/ui/shadertoy/ShadertoyEditor"
-import {CodeEditorPanel} from "@/ui/code-editor/CodeEditorPanel"
 import {CompositeOverviewPanel} from "@/ui/composite-overview/CompositeOverviewPanel"
 import {TapTempo} from "@/ui/pages/TapTempo"
 import {AnalysisPanel} from "@/ui/analysis/AnalysisPanel"
@@ -48,12 +45,6 @@ export const createPanelFactory = (service: StudioService): PanelContentFactory 
                 return (<ProjectProfileInfo lifecycle={lifecycle} service={service}/>)
             case PanelType.MidiFall:
                 return (<PianoModePanel lifecycle={lifecycle} service={service}/>)
-            case PanelType.ShadertoyPreview:
-                return (<ShadertoyPreview lifecycle={lifecycle} service={service}/>)
-            case PanelType.ShadertoyEditor:
-                return (<ShadertoyEditor lifecycle={lifecycle} service={service}/>)
-            case PanelType.CodeEditor:
-                return (<CodeEditorPanel lifecycle={lifecycle} service={service}/>)
             case PanelType.CompositeOverview:
                 return service.activeCodeEditor.match({
                     none: () => (<FlexSpace/>),

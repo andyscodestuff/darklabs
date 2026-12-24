@@ -15,7 +15,6 @@ import {ErrorsPage} from "@/ui/pages/ErrorsPage.tsx"
 import {ImprintPage} from "@/ui/pages/ImprintPage.tsx"
 import {GraphPage} from "@/ui/pages/GraphPage"
 import {SignalGraphPage} from "@/ui/pages/SignalGraphPage"
-import {CodeEditorPage} from "@/ui/pages/CodeEditorPage"
 import {OpenBundlePage} from "@/ui/pages/OpenBundlePage"
 import {CommunityConnectPage, CommunityConnectRoute} from "@/ui/pages/CommunityConnectPage"
 import {OpenProjectPage} from "@/ui/pages/OpenProjectPage"
@@ -31,10 +30,9 @@ import {TestPage} from "@/ui/pages/TestPage"
 import {JoinRoomPage} from "@/ui/pages/JoinRoomPage"
 import {PerformancePage} from "@/ui/pages/PerformancePage"
 import {SampleReadPage} from "@/ui/pages/SampleReadPage"
-import {DevicePreviewPage} from "@/ui/pages/DevicePreviewPage"
 import {DemoModePage} from "@/ui/pages/DemoModePage"
 import {TestingPage} from "@/ui/pages/TestingPage"
-import {DemoModeRoute, DevicePreviewRoute} from "@/service/StudioNavigation"
+import {DemoModeRoute} from "@/service/StudioNavigation"
 import {SampleEditorPage} from "@/ui/pages/SampleEditorPage"
 import {SampleEditorRoute} from "@/service/SampleEditorService"
 import {ContestPage} from "@/ui/pages/contest/ContestPage"
@@ -78,8 +76,6 @@ export const App = (service: StudioService) => {
                     {path: "/manifesto", factory: ManifestoPage},
                     {path: "/changelog", factory: ChangelogPage},
                     {path: "/icons", factory: IconsPage},
-                    {path: "/code", factory: CodeEditorPage},
-                    {path: "/scripting", factory: CodeEditorPage},
                     {path: SampleEditorRoute, factory: SampleEditorPage},
                     {path: "/components", factory: ComponentsPage},
                     {path: "/automation", factory: AutomationPage},
@@ -106,7 +102,6 @@ export const App = (service: StudioService) => {
                     {path: "/performance/sample-read", factory: SampleReadPage},
                     {path: "/join/*", factory: JoinRoomPage},
                     {path: "/contests/*", factory: ContestPage},
-                    {path: DevicePreviewRoute, factory: DevicePreviewPage},
                     {path: DemoModeRoute, factory: DemoModePage}
                 ]}
             />

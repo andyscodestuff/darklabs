@@ -5,10 +5,9 @@ import {Workspace} from "@/ui/workspace/Workspace.ts"
 import {ProjectProfileService} from "@/service/ProjectProfileService"
 
 // Deep links that open a project are consumed: the back button must not land on them again and re-open it.
-// Every other page (script editor, graph, ...) stays reachable with the back button.
+// Every other page (preferences, graph, ...) stays reachable with the back button.
 const ConsumedRoutes: ReadonlyArray<string> = ["/open-bundle", "/open-stage", "/open-project", "/open-template", "/join"]
 
-export const DevicePreviewRoute = "/device-preview"
 export const DemoModeRoute = "/demo-mode"
 
 // The project profile is the single source of truth: project open ⇔ "/create" + a studio screen,
@@ -67,7 +66,7 @@ export class StudioNavigation {
     onProjectOpened(): void {
         this.#screen.setValue("default")
         const route = RouteLocation.get()
-        if (route.path === DevicePreviewRoute || route.path === DemoModeRoute) {return}
+        if (route.path === DemoModeRoute) {return}
         if (ConsumedRoutes.some(prefix => route.path.startsWith(prefix))) {
             route.replaceWith("/create")
         } else {

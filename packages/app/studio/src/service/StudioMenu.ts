@@ -1,20 +1,14 @@
 import {EmptyExec, StringComparator} from "@opendaw/lib-std"
 import {Browser, Files} from "@opendaw/lib-dom"
 import {RouteLocation} from "@opendaw/lib-jsx"
-import {Promises} from "@opendaw/lib-runtime"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
-import {CloudBackup, FilePickerAcceptTypes, MenuItem, ProjectStorage} from "@opendaw/studio-core"
+import {FilePickerAcceptTypes, MenuItem, ProjectStorage} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
-import {VideoRenderer} from "@/video/VideoRenderer"
 import {createDebugMenu} from "@/service/DebugMenu"
 import {LiveRooms} from "@/service/LiveRooms"
 import {AgentConnectDialog} from "@/script/AgentConnectDialog"
 import {NeuralDemux} from "@/service/NeuralDemux.tsx"
-import {NextcloudDialogs} from "@/project/NextcloudDialogs"
-import {CommunityConnection} from "@/community/CommunityConnection"
-import {openManual} from "@/ui/manuals"
-import {ScreenRecorder} from "@/service/ScreenRecorder"
 
 export const populateStudioMenu = (service: StudioService) => {
     const Global = GlobalShortcuts
@@ -101,12 +95,7 @@ export const populateStudioMenu = (service: StudioService) => {
                                     types: [FilePickerAcceptTypes.JsonFileType],
                                     suggestedName: "project.json"
                                 })
-                            }),
-                            MenuItem.default({
-                                label: "Video...",
-                                selectable: service.hasProfile
-                            }).setTriggerProcedure(async () => Promises.tryCatch(VideoRenderer.render(
-                                service.project, service.profile.meta.name, service.project.engine.sampleRate)))
+                            })
                         )),
                     MenuItem.default({
                         label: "Join Live Room...",
@@ -126,51 +115,6 @@ export const populateStudioMenu = (service: StudioService) => {
                         checked: service.isSoftwareKeyboardVisible()
                     }).setTriggerProcedure(() => service.toggleSoftwareKeyboard()),
                     MenuItem.default({
-                        label: "Backup",
-                        icon: IconSymbol.CloudFolder,
-                        separatorBefore: true
-                    }).setRuntimeChildrenProcedure(parent => {
-                        // over this studio's connection to the community, while there is one
-                        CommunityConnection.current.ifSome(() => parent.addMenuItem(
-                            MenuItem.default({
-                                label: "openDAW Community",
-                                icon: IconSymbol.OpenDAW
-                            }).setTriggerProcedure(() =>
-                                CloudBackup.backup(service.cloudAuthManager, "Community").catch(EmptyExec))))
-                        parent.addMenuItem(
-                            MenuItem.default({
-                                label: "Custom Server",
-                                icon: IconSymbol.Server
-                            }).setTriggerProcedure(() =>
-                                CloudBackup.backup(service.cloudAuthManager, "CustomServer").catch(EmptyExec)),
-                            MenuItem.default({
-                                label: "Dropbox",
-                                icon: IconSymbol.Dropbox
-                            }).setTriggerProcedure(() =>
-                                CloudBackup.backup(service.cloudAuthManager, "Dropbox").catch(EmptyExec)),
-                            MenuItem.default({
-                                label: "GoogleDrive",
-                                icon: IconSymbol.GoogleDrive
-                            }).setTriggerProcedure(() =>
-                                CloudBackup.backup(service.cloudAuthManager, "GoogleDrive").catch(EmptyExec)),
-                            MenuItem.default({label: "Help", icon: IconSymbol.Help, separatorBefore: true})
-                                .setTriggerProcedure(() => openManual("/manuals/cloud-backup"))
-                        )
-                    }),
-                    MenuItem.default({
-                        label: "Nextcloud",
-                        icon: IconSymbol.Nextcloud
-                    }).setRuntimeChildrenProcedure(parent => {
-                        parent.addMenuItem(
-                            MenuItem.default({label: "Browse projects..."})
-                                .setTriggerProcedure(() => NextcloudDialogs.browse(service)),
-                            MenuItem.default({label: "Upload project...", selectable: service.hasProfile})
-                                .setTriggerProcedure(() => NextcloudDialogs.save(service)),
-                            MenuItem.default({label: "Help", icon: IconSymbol.Help, separatorBefore: true})
-                                .setTriggerProcedure(() => openManual("/manuals/nextcloud"))
-                        )
-                    }),
-                    MenuItem.default({
                         label: "Script Editor",
                         separatorBefore: true,
                         icon: IconSymbol.Code
@@ -189,15 +133,7 @@ export const populateStudioMenu = (service: StudioService) => {
                         label: "Storage",
                         icon: IconSymbol.Folder
                     }).setTriggerProcedure(() => RouteLocation.get().navigateTo("/storage")),
-                    createDebugMenu(service),
-                    MenuItem.default({
-                        label: "Record Studio...",
-                        icon: IconSymbol.RecordStudio,
-                        shortcut: Global["toggle-studio-recording"].shortcut.format(),
-                        separatorBefore: true,
-                        hidden: !ScreenRecorder.isSupported(),
-                        selectable: !service.screenRecorder.recording.getValue()
-                    }).setTriggerProcedure(() => service.screenRecorder.start())
+                    createDebugMenu(service)
                 )
             }
         )

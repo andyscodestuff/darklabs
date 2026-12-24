@@ -18,8 +18,6 @@ export const PrivacyPage: PageFactory<StudioService> = ({lifecycle, service}: Pa
         <p>Your projects and samples are stored on your own device (local file system or browser storage). No
             personal information is sent to our servers.</p>
         <h3>Cloud connections</h3>
-        <p>If you choose to connect a cloud service (e.g. Google Drive or Dropbox), openDAW uses the official OAuth
-            process. The access tokens are stored only in your browser or desktop app and are never shared with us.</p>
         <p>If you upload a mixdown to SoundCloud, you log in on SoundCloud's own page and openDAW never sees your
             password. SoundCloud requires an app secret to issue the access token, so this one step runs through our
             server, which passes the token on to your browser without storing it. The rendered audio, the project name,

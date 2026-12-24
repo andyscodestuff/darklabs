@@ -54,9 +54,6 @@ import {WasmEngine} from "@opendaw/studio-core-wasm"
 import {MasteringDeviceBoxType, MasteringDeviceUrl} from "@opendaw/studio-matchering/device-url"
 import JobWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
-import {CustomServerDialogs} from "@/custom-server/CustomServerDialogs"
-import {CommunityBackupHandler} from "@/community/CommunityBackupHandler"
-import {CommunityConnection} from "@/community/CommunityConnection"
 import {StorageFull} from "@/storage/StorageFull"
 import {StorageUsage} from "@/storage/StorageUsage"
 
@@ -184,11 +181,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     SampleStorage.get().format = "smallest"
     const sampleManager = new GlobalSampleLoaderManager(chainedSampleProvider, {retain: "while-used"})
     const soundfontManager = new GlobalSoundfontLoaderManager(chainedSoundfontProvider)
-    const cloudAuthManager = CloudAuthManager.create({
-        Dropbox: "jtehjzxaxf3bf1l",
-        GoogleDrive: "628747153367-gt1oqcn3trr9l9a7jhigja6l1t3f1oik.apps.googleusercontent.com",
-        SoundCloud: "t2NZPSxHxTi38C9g6gCMfMr7V1zjdEPa"
-    }, () => CustomServerDialogs.connect(), () => CommunityBackupHandler.connected(CommunityConnection.current.unwrapOrNull()))
+    const cloudAuthManager = CloudAuthManager.create({SoundCloud: "t2NZPSxHxTi38C9g6gCMfMr7V1zjdEPa"})
     const service: StudioService = new StudioService(context, audioWorklets.value, audioDevices,
         sampleManager, soundfontManager, chainedSampleProvider, chainedSoundfontProvider, chainedWclapProvider,
         cloudAuthManager, buildInfo)

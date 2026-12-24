@@ -6,7 +6,6 @@ import {Html} from "@opendaw/lib-dom"
 import {Resources} from "@/ui/dashboard/Resources"
 import {IntroTiles} from "@/ui/dashboard/IntroTiles"
 import {ActionButtons} from "@/ui/dashboard/ActionButtons"
-import {Backup} from "@/ui/dashboard/Backup"
 import {Sponsors} from "@/ui/dashboard/Sponsors"
 import {Contributors} from "@/ui/dashboard/Contributors"
 import {SampleProviders} from "@/ui/dashboard/SampleProviders"
@@ -51,7 +50,6 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
             <IntroTiles/>
             <div className="rail">
                 <div className="column"><HelpFeedback/></div>
-                <div className="column"><Backup lifecycle={lifecycle} service={service}/></div>
                 <div className="column"><Links/></div>
                 <div className="column"><SampleProviders/></div>
             </div>

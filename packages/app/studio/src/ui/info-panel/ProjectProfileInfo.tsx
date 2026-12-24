@@ -19,7 +19,6 @@ import {PublishMusic} from "@/ui/info-panel/PublishMusic"
 import {PublishProject} from "@/community/PublishProject"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {UploadSoundCloud} from "@/ui/info-panel/UploadSoundCloud"
-import {StageDialog} from "@/stage/StageDialog"
 import {Promises} from "@opendaw/lib-runtime"
 import {installScrollbars} from "@/ui/components/Scrollbars"
 
@@ -68,7 +67,7 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
             .flatMap(current => current.saved() && !current.hasUnsavedChanges() ? Option.wrap(current) : Option.None)
     }
     const publishCommunity = async (): Promise<void> => {
-        // a new project is saved first (asks for a name), like the SoundCloud and Stage uploads
+        // a new project is saved first (asks for a name), like the SoundCloud upload
         const saved = await saveBeforeUpload()
         if (saved.isEmpty()) {return}
         return PublishProject.run(saved.unwrap())
@@ -192,14 +191,6 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                         SoundCloud
                     </Button>
                 )}
-                <Button lifecycle={lifecycle}
-                        onClick={async () => {
-                            const saved = await saveBeforeUpload()
-                            if (saved.nonEmpty()) {StageDialog.open(saved.unwrap())}
-                        }}
-                        appearance={{framed: true, color: Colors.green, tooltip: "Publish to your own Stage Website"}}>
-                    Stage
-                </Button>
                 {communityButton}
             </div>
         </div>

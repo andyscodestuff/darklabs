@@ -22,7 +22,6 @@ import {PerformanceStats} from "@/ui/header/PerformanceStats"
 import {BaseFrequencyControl} from "@/ui/header/BaseFrequencyControl"
 import {CaptureMidiButton} from "@/ui/header/CaptureMidiButton"
 import {MidiButton} from "@/ui/header/MidiButton"
-import {ScreenRecordButton} from "@/ui/header/ScreenRecordButton"
 import {TourAnchors} from "@/ui/tour/TourAnchors"
 
 const className = Html.adoptStyleSheet(css, "Header")
@@ -153,7 +152,6 @@ export const Header = ({lifecycle, service}: Construct) => {
             </div>
             <hr/>
             <PerformanceStats lifecycle={lifecycle} service={service}/>
-            <ScreenRecordButton lifecycle={lifecycle} recorder={service.screenRecorder}/>
         </header>
     )
 }

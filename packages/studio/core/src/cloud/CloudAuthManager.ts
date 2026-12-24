@@ -1,23 +1,13 @@
-import {asDefined, Errors, isDefined, isNull, Maps, Optional, panic, Provider, RuntimeNotifier, TimeSpan} from "@opendaw/lib-std"
+import {asDefined, Errors, isDefined, isNull, panic, Provider, RuntimeNotifier, TimeSpan} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {CloudService} from "./CloudService"
-import {CloudHandler} from "./CloudHandler"
-import {DropboxHandler} from "./DropboxHandler"
-import {GoogleDriveHandler} from "./GoogleDriveHandler"
 import {SoundCloudApi} from "./SoundCloudApi"
 
 type ClientIds = {
-    Dropbox: string
-    GoogleDrive: string
     SoundCloud?: string
 }
 
 export class CloudAuthManager {
-    // customServer asks for a server and its token; community uses the studio's connection to the openDAW Community
-    static create(clientIds: ClientIds, customServer?: Provider<Promise<CloudHandler>>,
-                  community?: Provider<Promise<CloudHandler>>): CloudAuthManager {
-        return new CloudAuthManager(clientIds, customServer, community)
-    }
+    static create(clientIds: ClientIds): CloudAuthManager {return new CloudAuthManager(clientIds)}
 
     static async #createCodes(): Promise<{ codeVerifier: string; codeChallenge: string }> {
         const array = new Uint8Array(32)
@@ -37,22 +27,13 @@ export class CloudAuthManager {
     }
 
     readonly #clientIds: ClientIds
-    readonly #customServer: Optional<Provider<Promise<CloudHandler>>>
-    readonly #community: Optional<Provider<Promise<CloudHandler>>>
-
-    readonly #memoizedHandlers = new Map<CloudService, () => Promise<CloudHandler>>()
 
     #memoizedSoundCloud: Provider<Promise<SoundCloudApi>>
 
-    private constructor(clientIds: ClientIds, customServer: Optional<Provider<Promise<CloudHandler>>>,
-                        community: Optional<Provider<Promise<CloudHandler>>>) {
+    private constructor(clientIds: ClientIds) {
         this.#clientIds = clientIds
-        this.#customServer = customServer
-        this.#community = community
         this.#memoizedSoundCloud = this.#createSoundCloudMemo()
     }
-
-    forget(service: CloudService): void {this.#memoizedHandlers.delete(service)}
 
     soundCloud(): Promise<SoundCloudApi> {return this.#memoizedSoundCloud()}
 
@@ -65,38 +46,6 @@ export class CloudAuthManager {
             scope: ""
         }).then(token => new SoundCloudApi(token, () => this.#memoizedSoundCloud = this.#createSoundCloudMemo())),
             TimeSpan.minutes(55))
-    }
-
-    async getHandler(service: CloudService): Promise<CloudHandler> {
-        const memo = Maps.createIfAbsent(this.#memoizedHandlers, service, service => {
-            switch (service) {
-                case "Dropbox": {
-                    return Promises.memoizeAsync(this.#oauthDropbox.bind(this), TimeSpan.hours(1))
-                }
-                case "GoogleDrive": {
-                    return Promises.memoizeAsync(this.#oauthGoogle.bind(this), TimeSpan.hours(1))
-                }
-                case "CustomServer": {
-                    return Promises.memoizeAsync(asDefined(this.#customServer, "No custom server connector"), TimeSpan.hours(1))
-                }
-                case "Community": {
-                    // asked each time: the connection can change or end in another tab
-                    return asDefined(this.#community, "No community connector")
-                }
-                default:
-                    return panic(`Unsupported service: ${service}`)
-            }
-        })
-        const handler = await memo()
-        const {status, error} = await Promises.tryCatch(handler.alive())
-        if (status === "rejected") {
-            // Do not auto-retry here to avoid reopening the OAuth popup in a loop.
-            // Instead, clear the memoized handler and surface the error to the caller.
-            this.#memoizedHandlers.delete(service)
-            return Promise.reject(error)
-        }
-        console.debug(`Handler for '${service}' is alive`)
-        return handler
     }
 
     async #oauthPkceFlow(config: {
@@ -183,79 +132,5 @@ export class CloudAuthManager {
             dialog.terminate()
             channel.close()
         })
-    }
-
-    async #oauthDropbox(): Promise<CloudHandler> {
-        return this.#oauthPkceFlow({
-            service: "dropbox",
-            clientId: this.#clientIds.Dropbox,
-            authUrlBase: "https://www.dropbox.com/oauth2/authorize",
-            tokenUrl: "https://api.dropboxapi.com/oauth2/token",
-            scope: "", // Dropbox scope is optional
-            extraAuthParams: {
-                token_access_type: "offline"
-            }
-        }).then(token => this.#createHandler("dropbox", token))
-    }
-
-    async #oauthGoogle(): Promise<CloudHandler> {
-        const clientId = this.#clientIds.GoogleDrive
-        const scope = "https://www.googleapis.com/auth/drive.appdata"
-        const redirectUri = `${location.origin}/auth-callback.html`
-        const params = new URLSearchParams({
-            client_id: clientId,
-            response_type: "token",
-            redirect_uri: redirectUri,
-            scope,
-            include_granted_scopes: "true",
-            prompt: "consent"
-        })
-        const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
-        console.debug("[CloudAuth] Opening auth window:", authUrl)
-        const authWindow = window.open(authUrl, "cloudAuth")
-        if (isNull(authWindow)) {
-            return Errors.warn("Failed to open authentication window. Please check popup blockers.")
-        }
-        const {resolve, reject, promise} = Promise.withResolvers<CloudHandler>()
-        const channel = new BroadcastChannel("auth-callback")
-        const dialog = RuntimeNotifier.progress({
-            headline: "Google Drive",
-            message: "Please authorize access to app data...",
-            cancel: () => reject("cancelled")
-        })
-        channel.onmessage = async (event: MessageEvent<any>) => {
-            const data = asDefined(event.data, "No data")
-            console.debug("[CloudAuth] Received via BroadcastChannel:", data)
-            if (data.type === "auth-callback" && isDefined(data.access_token)) {
-                try {
-                    const accessToken = data.access_token
-                    resolve(await this.#createHandler("google", accessToken))
-                } catch (err) {
-                    reject(err)
-                }
-            } else if (data.type === "closed") {
-                console.debug("[CloudAuth] Callback window closed")
-                reject(null)
-            }
-        }
-        return promise.finally(() => {
-            console.debug("[CloudAuth] Closing auth window")
-            authWindow.close()
-            dialog.terminate()
-            channel.close()
-        })
-    }
-
-    async #createHandler(service: string, token: string): Promise<CloudHandler> {
-        switch (service) {
-            case "dropbox": {
-                return new DropboxHandler(token)
-            }
-            case "google": {
-                return new GoogleDriveHandler(token)
-            }
-            default:
-                return panic(`Handler not implemented for service: ${service}`)
-        }
     }
 }

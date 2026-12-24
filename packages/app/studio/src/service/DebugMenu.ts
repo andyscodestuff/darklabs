@@ -4,12 +4,10 @@ import {AudioFileBox} from "@opendaw/studio-boxes"
 import {Promises} from "@opendaw/lib-runtime"
 import {RouteLocation} from "@opendaw/lib-jsx"
 import {Browser} from "@opendaw/lib-dom"
-import {CodecsUtils} from "@/CodecsUtils"
 import {StudioService} from "@/service/StudioService"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {SyncLogService} from "@/service/SyncLogService"
 import {Dialogs} from "@/ui/components/dialogs"
-import {NextcloudDebug} from "@/service/NextcloudDebug"
 import {DemoModeRoute} from "@/service/StudioNavigation"
 
 export const createDebugMenu = (service: StudioService) => MenuItem.default({
@@ -71,9 +69,7 @@ export const createDebugMenu = (service: StudioService) => MenuItem.default({
     }).setTriggerProcedure(() => service.panicEngine()),
     MenuItem.default({label: "Restart Audio Engine", selectable: service.hasProfile})
         .setTriggerProcedure(() => service.restartEngine()),
-    MenuItem.default({label: "List Supported Codecs...", separatorBefore: true})
-        .setTriggerProcedure(() => CodecsUtils.listSupportedCodecs()),
-    MenuItem.default({label: "Show Playbackstats..."})
+    MenuItem.default({label: "Show Playbackstats...", separatorBefore: true})
         .setTriggerProcedure(() => {
             const context = service.audioContext
             const stats = context.playbackStats
@@ -94,8 +90,6 @@ export const createDebugMenu = (service: StudioService) => MenuItem.default({
             ].join("\n")
             RuntimeNotifier.info({headline: "Playback Stats", message}).finally()
         }),
-    MenuItem.default({label: "Validate Nextcloud Access...", separatorBefore: true})
-        .setTriggerProcedure(() => NextcloudDebug.validateAccess()),
     MenuItem.default({label: "Delete Garbage Samples", separatorBefore: true})
         .setTriggerProcedure(async () => {
             const inUse = service.hasProfile

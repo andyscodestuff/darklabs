@@ -41,10 +41,7 @@ export default defineConfig(({command}) => {
             sourcemap: true,
             modulePreload: false, // Disable modulepreload polyfill injection
             rollupOptions: {
-                input: {
-                    main: resolve(__dirname, "index.html"),
-                    "overlay-preview": resolve(__dirname, "overlay-preview.html")
-                },
+                input: {main: resolve(__dirname, "index.html")},
                 // studio-core re-exports live rooms and DAWproject for the SDK, their modules run nothing at load
                 treeshake: {moduleSideEffects: (id: string) => !/studio\/core\/dist\/(ysync|dawproject)\//.test(id)},
                 output: {
@@ -206,13 +203,8 @@ export default defineConfig(({command}) => {
                         const url: string | undefined = req.url
                         if (url !== undefined && url.startsWith("/manuals")) {return next()}
                         if (url !== undefined && url.indexOf(".") === -1 && !url.startsWith("/@vite/")) {
-                            if (url === "/overlay-preview") {
-                                const previewPath = resolve(__dirname, "overlay-preview.html")
-                                res.end(readFileSync(previewPath))
-                            } else {
-                                const indexPath = resolve(__dirname, "index.html")
-                                res.end(readFileSync(indexPath))
-                            }
+                            const indexPath = resolve(__dirname, "index.html")
+                            res.end(readFileSync(indexPath))
                         } else {
                             next()
                         }

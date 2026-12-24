@@ -50,7 +50,6 @@
     "@opendaw/studio-adapters": "^0.7.6",
     "@opendaw/studio-boxes": "^0.0.131",
     "@opendaw/studio-enums": "^0.2.2",
-    "dropbox": "^10.34.0",
     "jszip": "^3.10.1",
     "mediabunny": "^1.0.3",
     "spessasynth_core": "4.4.10",

@@ -167,7 +167,7 @@ export namespace TrackGrouping {
             Events.subscribe(header, "pointerdown", (event: PointerEvent) => {
                 dragged = false
                 onRelease = null
-                if (event.target instanceof Element && event.target.closest("button,input,select,svg.collapse-automation,[data-mixer-devices]")) {return}
+                if (event.target instanceof Element && event.target.closest("button,input,select,.collapse-automation,[data-mixer-devices]")) {return}
                 if (Events.isContextButton(event)) {
                     selectForMenu(project, unit)
                 } else if (event.button === 0) {
@@ -230,7 +230,7 @@ export namespace TrackGrouping {
         handle.title = "Drag to move track; drop on a group bus or between tracks. Drag left to move out."
         const dragging = Dragging.attach(handle, start => {
             if (laneDrag(start.target)) {return Option.None}
-            if (start.target instanceof Element && start.target.closest("button,input,select,textarea,a,[contenteditable],.track-resizer,[data-track-controls],svg.collapse-automation")) {return Option.None}
+            if (start.target instanceof Element && start.target.closest("button,input,select,textarea,a,[contenteditable],.track-resizer,[data-track-controls],.collapse-automation")) {return Option.None}
             if (!unit.isAttached() || unit.type.getValue() === AudioUnitType.Output) {return Option.None}
             const units = project.audioUnitSelection.isSelected(unit) ? [...project.audioUnitSelection.selected()] : [unit]
             let moved = false

@@ -31,8 +31,8 @@ type Construct = {
 }
 
 export const AudioUnitTrackHeader = ({lifecycle, service, trackManager, trackBoxAdapter, audioUnitBoxAdapter, unitHead}: Construct) => {
-    const nameLabel: HTMLElement = <h5 className="device-name" style={{color: Colors.dark.toString()}}/>
-    const controlLabel: HTMLElement = <h5 className="control-label" style={{color: Colors.shadow.toString()}}/>
+    const nameLabel: HTMLElement = <h5 className="device-name"/>
+    const controlLabel: HTMLElement = <h5 className="control-label"/>
     const {project} = service
     const populateMenu = installTrackHeaderMenu(service, audioUnitBoxAdapter, Option.wrap(trackBoxAdapter))
     lifecycle.own(
@@ -84,9 +84,9 @@ export const AudioUnitTrackHeader = ({lifecycle, service, trackManager, trackBox
                     })
             }}/>
             <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(populateMenu)}
-                        style={{minWidth: "0", justifySelf: "end"}}
-                        appearance={{color: Colors.shadow, activeColor: Colors.cream}}>
-                <Icon symbol={IconSymbol.Menu} style={{fontSize: "0.75em"}}/>
+                        className="track-menu"
+                        appearance={{color: Colors.dark, activeColor: Colors.bright}}>
+                <Icon symbol={IconSymbol.Menu}/>
             </MenuButton>
         </div>
     )
@@ -96,6 +96,7 @@ export const AudioUnitTrackHeader = ({lifecycle, service, trackManager, trackBox
     const dragLifecycle = lifecycle.own(new Terminator())
     lifecycle.ownAll(
         unitHead.catchupAndSubscribe(owner => {
+            element.classList.toggle("unit-head", owner.getValue())
             dragLifecycle.terminate()
             iconContainer.draggable = false
             if (owner.getValue() && !audioUnitBoxAdapter.isOutput) {

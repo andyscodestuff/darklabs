@@ -176,6 +176,8 @@ export class ProjectApi {
         const {boxGraph, rootBox, userEditingManager} = this.#project
         assert(rootBox.isAttached(), "rootBox not attached")
         const existingNames = ProjectQueries.existingInstrumentNames(rootBox)
+        const unitIndex = rootBox.audioUnits.pointerHub.incoming().filter(({box}) =>
+            box instanceof AudioUnitBox && box.type.getValue() === AudioUnitType.Instrument).length
         const audioUnitBox = AudioUnitFactory.create(this.#project.skeleton,
             AudioUnitType.Instrument, this.#trackTypeToCapture(boxGraph, trackType), index, destination)
         const uniqueName = Strings.getUniqueName(existingNames, name ?? defaultName)
@@ -184,6 +186,7 @@ export class ProjectApi {
         const trackBox = TrackBox.create(boxGraph, UUID.generate(), box => {
             box.index.setValue(0)
             box.type.setValue(trackType)
+            box.regionHue.setValue(RegionColorDefaults.unitHue(unitIndex))
             box.tracks.refer(audioUnitBox.tracks)
             box.target.refer(audioUnitBox)
         })

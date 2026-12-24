@@ -1,6 +1,3 @@
-@use "@/colors"
-@use "@/mixins"
-
 component
   display: grid
   grid-template-columns: subgrid
@@ -40,19 +37,24 @@ component
       pointer-events: none
       display: grid
       grid-template-columns: subgrid
-      align-content: center
-      justify-items: center
-      color: var(--color-shadow)
-      font-size: 10px
-      @include colors.panel-background
+      background-color: var(--color-background)
 
-      > div.create-buttons
-        grid-column: 1 / calc(var(--clips-count) + 2)
-        z-index: 1
+      > div.drop-zone
+        grid-column: -2 / -1
+        margin: 0.25rem 0.5rem
+        display: flex
+        flex-direction: column
+        align-items: center
+        justify-content: center
+        row-gap: 0.125rem
+        border: 1px dashed var(--color-black)
+        border-radius: 0.375rem
+        font-size: 0.75rem
+        font-weight: 600
+        color: var(--color-bright)
 
-      > div.region-area
-        margin-top: 0.5em
-        grid-column: -1
+        > svg
+          font-size: 1.125rem
 
     > div.fill
       width: 100%
@@ -68,4 +70,4 @@ component
         height: var(--rest-height)
         content: ""
         position: absolute
-        @include colors.panel-background
+        background-color: var(--color-background)

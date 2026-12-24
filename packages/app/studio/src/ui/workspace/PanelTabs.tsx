@@ -6,7 +6,6 @@ import {IconSymbol} from "@opendaw/studio-enums"
 import {Button} from "@opendaw/plugin-ui"
 import {StudioService} from "@/service/StudioService"
 import {Icon} from "@/ui/components/Icon"
-import {PanelType} from "@/ui/workspace/PanelType"
 
 const className = Html.adoptStyleSheet(css, "PanelTabs")
 
@@ -23,13 +22,6 @@ type Construct = {
     service: StudioService
     tabs: ReadonlyArray<PanelTab>
 }
-
-export const panelTab = ({panelLayout}: StudioService, label: string, icon: IconSymbol, type: PanelType): PanelTab => ({
-    label, icon,
-    isActive: () => panelLayout.getByType(type).isVisible,
-    isAvailable: () => panelLayout.getByType(type).panelState.nonEmpty(),
-    onClick: () => panelLayout.toggle(type)
-})
 
 export const PanelTabs = ({lifecycle, service, tabs}: Construct) => {
     const entries = tabs.map(tab => {

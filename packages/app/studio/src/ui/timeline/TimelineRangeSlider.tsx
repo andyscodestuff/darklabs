@@ -4,6 +4,7 @@ import {createElement, Frag} from "@opendaw/lib-jsx"
 import {ValueDragging} from "@opendaw/plugin-ui"
 import {TimelineRange} from "@opendaw/studio-core"
 import {Events, Html} from "@opendaw/lib-dom"
+import {Colors} from "@opendaw/studio-enums"
 
 const className = Html.adoptStyleSheet(css, "TimelineRangeSlider")
 
@@ -14,11 +15,11 @@ type Construct = {
     className?: string
 }
 
-const COLOR_HANDLER = "rgba(255,255,255,0.25)"
-const COLOR_BACKGROUND = "rgba(255,255,255,0.125)"
+const COLOR_HANDLER = Colors.black.toString()
+const COLOR_BACKGROUND = Colors.black.toString()
 
 export const TimelineRangeSlider = ({lifecycle, range, style, className: extraClassName}: Construct) => {
-    const radius = 5
+    const radius = 4
     const padding = radius * 2
     const markerParts: [SVGElement, SVGElement, SVGRectElement] = (
         <Frag>

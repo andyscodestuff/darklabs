@@ -1,5 +1,3 @@
-@use "@/colors"
-
 component
   width: 100%
   height: 14px
@@ -7,17 +5,17 @@ component
   position: relative
   align-items: center
   justify-content: center
-  @include colors.panel-background
+  background-color: var(--color-background)
 
   &.clips-aware:not(.clips-visible *)
     margin-left: 1px
 
   > svg.slider
     width: calc(100% - 0.25em)
-    height: calc(100% - 0.25em)
+    height: 8px
     shape-rendering: geometricPrecision
     position: absolute
-    opacity: 0.5
+    opacity: 0.8
 
-    &:active
+    &:hover, &:active
       opacity: 1.0

@@ -92,7 +92,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
     }
     const install: HTMLElement = (
         <div className="install">
-            <span className="empty-cta" onclick={() => PluginInstalls.installFromFile()}>Install openDAW Plugin...</span>
+            <span className="empty-cta" onclick={() => PluginInstalls.installFromFile()}>Install Darklabs Plugin...</span>
             <a className="empty-cta" href="/docs/plugins/" target="_blank" rel="noopener noreferrer">Plugin Docs</a>
         </div>
     )
@@ -105,7 +105,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
             community.index.match({
                 none: () => replaceChildren(entries, <div><ThreeDots/></div>),
                 some: ({plugins}) => plugins.length === 0
-                    ? replaceChildren(entries, <div className="empty">No plugins shared on the openDAW Community yet.</div>, install)
+                    ? replaceChildren(entries, <div className="empty">No plugins shared on the Darklabs Community yet.</div>, install)
                     : replaceChildren(entries, ...plugins
                         .filter(({name, vendor, id}) => matches(query, name, vendor, id))
                         .toSorted((left, right) => StringComparator(left.name.toLowerCase(), right.name.toLowerCase()))
@@ -139,7 +139,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
             console.warn("Community odPlugs", reason)
             rows.terminate()
             replaceChildren(entries, <div className="error" onclick={refresh}>
-                The openDAW Community did not answer. Click to try again.
+                The Darklabs Community did not answer. Click to try again.
             </div>, install)
         })
     }
@@ -149,8 +149,8 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
         <div className={className}>
             <div className="filter">
                 <RadioGroup lifecycle={lifecycle} model={location} elements={[
-                    {value: AssetLocation.Community, element: <Icon symbol={IconSymbol.CommunityFolder}/>, tooltip: "openDAW plugins shared on the openDAW Community"},
-                    {value: AssetLocation.Local, element: <Icon symbol={IconSymbol.UserFolder}/>, tooltip: "openDAW plugins installed on this device"}
+                    {value: AssetLocation.Community, element: <Icon symbol={IconSymbol.CommunityFolder}/>, tooltip: "Darklabs plugins shared on the Darklabs Community"},
+                    {value: AssetLocation.Local, element: <Icon symbol={IconSymbol.UserFolder}/>, tooltip: "Darklabs plugins installed on this device"}
                 ]} appearance={{framed: true, landscape: true}}/>
                 <SearchInput lifecycle={lifecycle} model={filter} style={{gridColumn: "1 / -1"}}/>
             </div>

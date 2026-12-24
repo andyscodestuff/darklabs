@@ -8,7 +8,7 @@ import {SoundCloudOptions} from "@/ui/info-panel/SoundCloudOptions"
 
 export namespace UploadSoundCloud {
     const Attribution = "Made with openDAW https://opendaw.studio"
-    const AttributionTag = "openDAW"
+    const AttributionTag = "Darklabs"
     const SampleRate = 48_000
     const uploadPrivately = new DefaultObservableValue<boolean>(true)
 

@@ -36,30 +36,31 @@ export const LoopAreaEditor = ({lifecycle, editing, range, snapping, loopArea}: 
             const handleSize = height
             const x0 = range.unitToX(loopFrom.getValue())
             const x1 = range.unitToX(loopTo.getValue())
-            if (x0 < x && x < x1) {return "loop-body"}
             if (Math.abs(x0 - x) < handleSize) {return "loop-start"}
             if (Math.abs(x1 - x) < handleSize) {return "loop-end"}
-            return null
+            return x0 < x && x < x1 ? "loop-body" : null
         }
     })
 
     const context: CanvasRenderingContext2D = asDefined(canvas.getContext("2d"), "Could not create 2d context")
-    const radiiLeft = [999, 0, 0, 999]
-    const radiiRight = [0, 999, 999, 0]
     const {request: requestRender, immediate: immediateRender} = lifecycle.own(deferNextFrame(() => {
         const {width, height} = canvas
         context.clearRect(0, 0, width, height)
         context.globalAlpha = loopArea.enabled.getValue() ? 1.0 : 0.25
         const x0 = Math.floor(range.unitToX(loopFrom.getValue()) * devicePixelRatio)
         const x1 = Math.floor(range.unitToX(loopTo.getValue()) * devicePixelRatio)
-        const handleSize = height
-        const handleY = 0
-        context.fillStyle = "rgba(255, 255, 255, 0.1)"
-        context.fillRect(x0, handleY, x1 - x0, handleSize)
-        context.fillStyle = Colors.yellow.toString()
+        context.fillStyle = Colors.red.opacity(0.4).toString()
+        context.fillRect(x0, 0, x1 - x0, height)
+        context.fillStyle = Colors.red.toString()
         context.beginPath()
-        context.roundRect(x0 - handleSize, handleY, handleSize, handleSize, radiiLeft)
-        context.roundRect(x1, handleY, handleSize, handleSize, radiiRight)
+        context.moveTo(x0, 0)
+        context.lineTo(x0 + height, 0)
+        context.lineTo(x0, height)
+        context.closePath()
+        context.moveTo(x1, 0)
+        context.lineTo(x1 - height, 0)
+        context.lineTo(x1, height)
+        context.closePath()
         context.fill()
         context.globalAlpha = 1.0
     }))

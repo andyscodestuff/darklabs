@@ -1,40 +1,59 @@
-@use "@/colors"
 @use "@/mixins"
 
 component
   width: 100%
-  height: 248px
-  flex: 0 0 auto
+  height: 100%
   display: flex
-  flex-direction: row
+  flex-direction: column
+  background-color: var(--color-panel-background)
 
-  > div.devices
-    flex: 1 0 0
+  > header
+    flex: 0 0 2.25rem
     display: flex
-    flex-direction: row
-    overflow: hidden
-    position: relative
-    @include colors.panel-background
+    align-items: center
+    column-gap: 0.75rem
+    padding: 0 0.75rem
+    border-bottom: 1px solid var(--color-background)
 
-    > div.editors
-      margin: 0.25rem 1px 0.75rem 0.25rem
+    > .unit
+      display: flex
+      align-items: center
+      column-gap: 0.75rem
+      font-size: 0.8125rem
+      font-weight: 600
+      color: var(--color-bright)
+
+      > .icon-container
+        display: grid
+        font-size: 1rem
+        color: var(--color)
+
+  > .body
+    flex: 1 1 0
+    min-height: 0
+    display: flex
+
+    > .preset, > .channel
+      display: flex
+      flex: 0 0 auto
+
+    > .devices
       flex: 1 0 0
       display: flex
       overflow: hidden
-      mask-image: linear-gradient(to right, transparent, black 4px, black calc(100% - 4px), transparent)
+      position: relative
 
-      > div.containers
-        @include mixins.device-chain-containers
+      > div.editors
+        margin: 0.5rem 0 0.75rem 0
+        flex: 1 0 0
+        display: flex
+        overflow: hidden
 
-        &:has(> div:not(:empty))
-          padding-right: 25%
+        > div.containers
+          @include mixins.device-chain-containers
 
-        > div.cell-container
-          border-top: 1px var(--color-green) solid
-
-          &:empty
+          > div.cell-container:empty
             display: none
 
-  > div.channel-strip-container
-    overflow: hidden
-    @include colors.panel-background
+          [data-class="knob"]
+            color: var(--color) !important

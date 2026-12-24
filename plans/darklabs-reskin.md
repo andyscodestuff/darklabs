@@ -1,0 +1,26 @@
+# Darklabs reskin
+
+Goal: a simple browser studio on top of the openDAW engine. Frontend and feature set change, the project format and the engine do not.
+
+## Decisions
+
+- Removed: video export, screen recorder, cloud backup providers, Stage website, Shadertoy, agent relay, script editor, code editors of Apparat, Werkstatt and Spielwerk. Their boxes and engine side stay, so old projects load.
+- Hidden through `StudioFeatures`: live rooms, WebCLAP, community, clip launcher, modulators and other expert features. Flip the flag to bring one back.
+- Layout: two-row header, coloured tracks, bottom tabs (Effects, Editor, Mixer, Lyrics/Notes, Sounds).
+- Each instrument track gets its own hue on creation. The user can change it in the track menu.
+- Effects panel: presets on the left, the effect chain as cards, volume and pan on the right. The Tape device of a plain audio track is hidden, its menu brings it back.
+- `ChainRecipes` ships the built-in chain presets, so they work without the cloud library. Loading one replaces the chain in one undo step.
+- Record uses the selected track when no track was armed by hand.
+
+## Acceptance test
+
+1. Drop an audio file, load a preset: the sound changes. Switch all effects off: the dry sound is back.
+2. Drag an effect card to reorder, remove one with its X, undo.
+3. Select an audio track, press record: a take appears on that track.
+4. Save, reopen, export a mixdown.
+
+## Open
+
+- Own server for samples, soundfonts, presets and live rooms (still openDAW's addresses).
+- Accounts and cloud saves.
+- `ImprintPage` and `PrivacyPage` still describe openDAW and need the operator's own details before going public.

@@ -109,17 +109,17 @@ export abstract class TimelineDragAndDrop<T extends (ClipCaptureTarget | RegionC
         const {boxAdapters, editing, api} = project
         const resolved = await TimelineDragAndDrop.resolveSamples(this.#service, data)
         if (resolved.length === 0) {return}
-        const createTapeTrack = (): TrackBoxAdapter => boxAdapters
-            .adapterFor(api.createInstrument(InstrumentFactories.Tape).trackBox, TrackBoxAdapter)
-        const targetTrack = (): Option<TrackBoxAdapter> => {
-            if (drop === "instrument") {return Option.wrap(createTapeTrack())}
+        const createTapeTrack = (name: string): TrackBoxAdapter => boxAdapters
+            .adapterFor(api.createInstrument(InstrumentFactories.Tape, {name}).trackBox, TrackBoxAdapter)
+        const targetTrack = (name: string): Option<TrackBoxAdapter> => {
+            if (drop === "instrument") {return Option.wrap(createTapeTrack(name))}
             if (drop?.type === "track") {return Option.wrap(drop.track.trackBoxAdapter)}
             if (drop?.type === "clip") {return drop.clip.trackBoxAdapter}
             if (drop?.type === "region") {return drop.region.trackBoxAdapter}
             return panic("Illegal State")
         }
         editing.modify(() => resolved.forEach(({sample, type: sampleType, audioFileBoxFactory}, index) =>
-            (index === 0 ? targetTrack() : Option.wrap(createTapeTrack())).ifSome(trackBoxAdapter =>
+            (index === 0 ? targetTrack(sample.name) : Option.wrap(createTapeTrack(sample.name))).ifSome(trackBoxAdapter =>
                 this.handleSample({event, trackBoxAdapter, audioFileBox: audioFileBoxFactory(), sample, type: sampleType}))))
     }
 

@@ -25,7 +25,6 @@ import {Icon} from "@/ui/components/Icon"
 import {SearchInput} from "@/ui/components/SearchInput"
 import {installScrollbars} from "@/ui/components/Scrollbars"
 import {Surface} from "@/ui/surface/Surface"
-import {ThreeDots} from "@/ui/spinner/ThreeDots"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 import {DeviceBundle, DeviceCatalog, DeviceEntry, DeviceEntryKind} from "@/ui/browse/DeviceCatalog"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
@@ -196,7 +195,7 @@ export namespace DeviceDialog {
         const color = colorOf[category]
         const searchText = searchOf[category]
         const tagName = tagOf[category]
-        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], wclaps: [], odplugs: [], soundfonts: []})
+        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: service.presets.presets(), wclaps: [], odplugs: [], soundfonts: []})
         const selected = new MutableObservableOption<DeviceEntry>()
         const elements = new Map<string, HTMLElement>()
         const visible: Array<DeviceEntry> = []
@@ -352,12 +351,7 @@ export namespace DeviceDialog {
                 element.classList.toggle("selected", selected.mapOr(entry => entry.key === key, false)))
             visible.forEach(renderBrief)
         }
-        const ready = {value: false}
         const render = (): void => {
-            if (!ready.value) {
-                rows.replaceChildren(<div className="loading"><ThreeDots/></div>)
-                return
-            }
             const query = searchText.getValue().trim()
             const entries = DeviceCatalog.entriesFor(slot, sources.getValue())
             visible.splice(0, visible.length, ...entries
@@ -473,7 +467,7 @@ export namespace DeviceDialog {
             <div className={className} style={{"--color": color.toString()}}>
                 <div className="filter-bar">
                     <div className="toggles">
-                        {toggle(filter.showStock, "Show what comes from the openDAW cloud", IconSymbol.CloudFolder)}
+                        {toggle(filter.showStock, "Show what comes from the cloud library", IconSymbol.CloudFolder)}
                         {/* the sample browser's order: cloud, community, this device */}
                         {communityToggle}
                         {toggle(filter.showUser, "Show what is stored on this device", IconSymbol.UserFolder)}
@@ -565,28 +559,25 @@ export namespace DeviceDialog {
         renderCard()
         // the community's newest presets while connected (asked again at most once a minute)
         service.presets.refreshCommunity()
-        Promise.all([
-            service.presets.cloudReady,
-            SpotlightCreate.wclaps(),
-            category === "instrument" ? DeviceCatalog.loadSoundfonts() : Promise.resolve([]),
-            // the community's odPlugs not installed yet (an installed one is listed as its device)
-            !StudioFeatures.community ? Promise.resolve([]) : CommunityAPI.get().odplugs().then(({plugins}) =>
-                plugins.filter(plugin => !PluginCatalogue.added.some(({id}) => id === plugin.id)), (reason: unknown) => {
-                console.warn(reason)
-                return []
-            })
-        ]).then(([_, wclaps, soundfonts, odplugs]) => {
+        const merge = (loaded: Partial<DeviceCatalog.Sources>): void => {
             if (!dialog.open) {return}
-            ready.value = true
-            sources.setValue({...sources.getValue(), presets: service.presets.presets(), wclaps, odplugs, soundfonts})
+            sources.setValue({...sources.getValue(), ...loaded})
             Promise.all(DeviceCatalog.entriesFor(slot, sources.getValue())
                 .filter(DeviceCatalog.isLarge)
                 .map(entry => entry.download.unwrap().stored()
                     .then(stored => {if (stored) {storedKeys.add(entry.key)}}, (reason: unknown) => console.warn(reason))))
                 .then(() => {if (dialog.open) {visible.forEach(renderBrief)}})
-            currentKey.ifSome(key => Option.wrap(visible.find(entry => entry.kind === "device" && entry.deviceKey === key))
-                .ifSome(select))
-        })
+        }
+        SpotlightCreate.wclaps().then(wclaps => merge({wclaps}), console.warn)
+        if (category === "instrument") {
+            DeviceCatalog.loadSoundfonts().then(soundfonts => merge({soundfonts}), console.warn)
+        }
+        if (StudioFeatures.community) {
+            // the community's odPlugs not installed yet (an installed one is listed as its device)
+            CommunityAPI.get().odplugs().then(({plugins}) => merge({
+                odplugs: plugins.filter(plugin => !PluginCatalogue.added.some(({id}) => id === plugin.id))
+            }), console.warn)
+        }
         if (isDefined(piano)) {armEditing()}
         dialog.addEventListener("close", () => {
             if (!approved.value) {audition.cancel()}
@@ -596,6 +587,8 @@ export namespace DeviceDialog {
         Surface.get().body.appendChild(dialog)
         dialog.showModal()
         lifecycle.own(followLayout(dialog, list))
+        currentKey.ifSome(key => Option.wrap(visible.find(entry => entry.kind === "device" && entry.deviceKey === key))
+            .ifSome(select))
         search.focus()
         search.querySelector("input")?.select()
     }

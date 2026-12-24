@@ -32,8 +32,8 @@ import {Config} from "@/ui/timeline/Config"
 import {UnitInsertion} from "./UnitInsertion"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {SoundfontImport} from "@/ui/browse/SoundfontImport"
-import {CreateTrackButtons} from "@/ui/browse/CreateTrackButtons"
-import {TourAnchors} from "@/ui/tour/TourAnchors"
+import {Icon} from "@/ui/components/Icon"
+import {IconSymbol} from "@opendaw/studio-enums"
 import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
 
 const className = Html.adoptStyleSheet(css, "AudioUnitsTimeline")
@@ -53,15 +53,12 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
     const {range} = service.timeline
     const {editing, boxGraph, rootBoxAdapter, userEditingManager, boxAdapters, api} = service.project
     const scrollModel = new ScrollModel()
-    const createButtons: HTMLElement = (
-        <div className="create-buttons" onInit={element => TourAnchors.register(lifecycle, element, "presets")}>
-            <CreateTrackButtons lifecycle={lifecycle} service={service}/>
-        </div>
-    )
     const extra: HTMLElement = (
         <div className="extra">
-            {createButtons}
-            <div className="region-area help-section">Drop instruments or samples here</div>
+            <div className="drop-zone">
+                <Icon symbol={IconSymbol.DropMusic}/>
+                <span>Drop a loop or an audio file</span>
+            </div>
         </div>
     )
     const scroller: HTMLElement = <Scroller lifecycle={lifecycle} model={scrollModel} floating/>
@@ -244,7 +241,7 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
         }),
         Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
             if (!Events.isPrimaryButton(event) || event.clientY < extra.getBoundingClientRect().top) {return}
-            if (!(event.target instanceof Node) || createButtons.contains(event.target) || scroller.contains(event.target)) {return}
+            if (!(event.target instanceof Node) || scroller.contains(event.target)) {return}
             if (event.target instanceof Element && isNotNull(event.target.closest("button"))) {return}
             service.project.audioUnitSelection.deselectAll()
         }, {capture: true}),

@@ -1,35 +1,117 @@
 component
-  display: grid
-  grid-auto-rows: 1fr 0.5em
-  row-gap: 0.25em
+  display: contents
 
-  > header
+  > .isolation
+    grid-area: 1 / 4
     display: flex
-    flex-direction: row
+    border-radius: 0.625rem
+    overflow: hidden
+    background-color: var(--color-panel-background-bright)
+    font-size: 0.6875rem
+    font-weight: 700
+
+    .editing &
+      background-color: color-mix(in srgb, var(--color-panel-background-bright), white 10%)
+
+    label
+      width: 1.25rem
+      min-width: 1.25rem
+      height: 1.125rem
+      padding: 0
+
+    .mute > input:checked + label
+      background-color: var(--color-orange)
+
+    .solo > input:checked + label
+      background-color: var(--color-yellow)
+
+    &.solo-hidden > :last-child
+      visibility: hidden
+
+  > .effects
+    --track-color: var(--color)
+    grid-area: 2 / 1 / 3 / 5
+    display: flex
     align-items: center
-    column-gap: 0.3em
-    color: var(--color-dark)
+    column-gap: 0.25rem
+    min-width: 0
+    padding: 0 0.25rem 0 0.875rem
 
-    > div.channel-mix
-      display: flex
-      flex-direction: row
-      font-size: 0.625em
-      column-gap: 0.375em
-      color: var(--color-bright)
+    > .track-effects
+      flex: 0 1 auto
+      min-width: 0
+      height: 0.8125rem
+      padding: 0 0.375rem
+      border-radius: 0.4375rem
+      font-size: 0.5625rem
+      font-weight: 700
+      color: var(--color-gray)
+      background-color: var(--color-panel-background-bright)
 
-    > div.channel-isolation
-      display: flex
-      flex-direction: row
-      font-size: 0.5em
-      column-gap: 0.5em
+      > label
+        height: 100%
+        min-width: 0
+        padding: 0
+        overflow: hidden
 
-      // The output has no solo (master), but the control stays for layout so the mute keeps its position.
-      &.solo-hidden > :last-child
-        visibility: hidden
+        > span
+          overflow: hidden
+          text-overflow: ellipsis
+          white-space: nowrap
 
-    > div.channel-capture
-      width: 2em
-      display: flex
-      flex-direction: row
-      font-size: 0.5em
-      column-gap: 0.5em
+      &.filled
+        color: var(--color-background)
+        background-color: var(--track-color)
+
+    > .arm
+      font-size: 0.5625rem
+
+      > label
+        padding: 0
+
+  > .volume
+    grid-area: 3 / 1 / 4 / 5
+    position: relative
+    margin-left: 0.75rem
+    margin-right: 0.75rem
+
+    > :first-child > *
+      width: 100%
+
+    > :last-child
+      position: absolute
+      left: 0
+      right: 0
+      bottom: -0.0625rem
+      height: 2px
+      background: none
+      box-shadow: none
+
+      > canvas
+        top: 0
+        left: 0
+        width: 100%
+        height: 2px
+
+    .editing & > :first-child > *
+      --slider-color: var(--color)
+
+  > .panning
+    grid-area: 2 / 5 / 4 / 6
+    justify-self: end
+    position: relative
+    font-size: 0.875rem
+
+    &::before, &::after
+      position: absolute
+      bottom: 0
+      font-size: 0.5rem
+      color: var(--color-shadow)
+
+    &::before
+      content: "L"
+      left: -0.3125rem
+
+    &::after
+      content: "R"
+      right: -0.3125rem

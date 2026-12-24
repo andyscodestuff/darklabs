@@ -1,7 +1,7 @@
 import css from "./AudioUnitChannelControls.sass?inline"
 import {Arrays, isDefined, isInstanceOf, Lifecycle, Nullable, Terminable, Terminator, tryCatch} from "@opendaw/lib-std"
 import {Button, Checkbox, Knob, RelativeUnitValueDragging} from "@opendaw/plugin-ui"
-import {SnapCenter, SnapCommonDecibel} from "@/ui/configs.ts"
+import {SnapCenter} from "@/ui/configs.ts"
 import {Icon} from "@/ui/components/Icon.tsx"
 import {createElement} from "@opendaw/lib-jsx"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
@@ -15,6 +15,8 @@ import {HorizontalPeakMeter} from "@/ui/components/HorizontalPeakMeter"
 import {gainToDb} from "@opendaw/lib-dsp"
 import {StudioService} from "@/service/StudioService"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
+import {HorizontalSlider} from "@/ui/components/HorizontalSlider"
+import {TrackEffectsButton} from "@/ui/timeline/tracks/audio-unit/headers/TrackEffectsButton"
 
 const className = Html.adoptStyleSheet(css, "AudioUnitChannelControls")
 
@@ -31,13 +33,8 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
     const tracks = adapter.tracks
     const volumeControl = (
         <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                           tracks={tracks} parameter={volume} offset={2}>
-            <RelativeUnitValueDragging lifecycle={lifecycle}
-                                       editing={project.editing}
-                                       parameter={volume}
-                                       options={SnapCommonDecibel}>
-                <Knob lifecycle={lifecycle} value={volume} anchor={0.0} color={Colors.yellow}/>
-            </RelativeUnitValueDragging>
+                           tracks={tracks} parameter={volume}>
+            <HorizontalSlider lifecycle={lifecycle} editing={editing} parameter={volume}/>
         </AutomationControl>
     )
     const panningControl = (
@@ -47,7 +44,7 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
                                        editing={editing}
                                        parameter={panning}
                                        options={SnapCenter}>
-                <Knob lifecycle={lifecycle} value={panning} anchor={0.5} color={Colors.green}/>
+                <Knob lifecycle={lifecycle} value={panning} anchor={0.5}/>
             </RelativeUnitValueDragging>
         </AutomationControl>
     )
@@ -56,8 +53,9 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
                            tracks={tracks} parameter={mute}>
             <Checkbox lifecycle={lifecycle}
                       model={EditWrapper.forAutomatableParameter(editing, mute)}
-                      appearance={{activeColor: Colors.orange, framed: true}}>
-                <Icon symbol={IconSymbol.Mute}/>
+                      className="mute"
+                      appearance={{color: Colors.bright, activeColor: Colors.black, tooltip: "Mute"}}>
+                <span>M</span>
             </Checkbox>
         </AutomationControl>
     )
@@ -68,8 +66,9 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
             <Checkbox lifecycle={lifecycle}
                       model={exclusiveSolo.model}
                       onInit={exclusiveSolo.onInit}
-                      appearance={{activeColor: Colors.yellow, framed: true}}>
-                <Icon symbol={IconSymbol.Solo}/>
+                      className="solo"
+                      appearance={{color: Colors.bright, activeColor: Colors.black, tooltip: "Solo"}}>
+                <span>S</span>
             </Checkbox>
         </AutomationControl>
     )
@@ -121,35 +120,33 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
     )
     return (
         <div className={className} title="" data-track-controls data-no-auto-scroll>
-            <header>
-                <div className="channel-mix">
-                    {volumeControl}
-                    {panningControl}
-                </div>
-                <div className={Html.buildClassList("channel-isolation", adapter.isOutput && "solo-hidden")}>
-                    {muteControl}
-                    {/* The output is the master: it can't be soloed (mirrors the mixer strip). The control
-                        stays for layout, hidden via `solo-hidden`, so the mute keeps its position. */}
-                    {soloControl}
-                </div>
-                <div className="channel-capture">
-                    {captureOption.ifSome(capture => {
-                        const button: HTMLElement = (
-                            <Button lifecycle={lifecycle}
-                                    onClick={({shiftKey}) => captureDevices.setArm(capture, !shiftKey)}
-                                    appearance={{activeColor: Colors.red, framed: true}}>
-                                <Icon symbol={IconSymbol.Record}/>
-                            </Button>)
-                        lifecycle.ownAll(
-                            TextTooltip.default(button, () => capture.label),
-                            capture.armed.catchupAndSubscribe(owner =>
-                                button.classList.toggle("active", owner.getValue()))
-                        )
-                        return button
-                    })}
-                </div>
-            </header>
-            <HorizontalPeakMeter lifecycle={lifecycle} peaksInDb={peaksInDb}/>
+            <div className={Html.buildClassList("isolation", adapter.isOutput && "solo-hidden")}>
+                {muteControl}
+                {soloControl}
+            </div>
+            <div className="effects">
+                <TrackEffectsButton lifecycle={lifecycle} service={service} audioUnitBoxAdapter={adapter}/>
+                {captureOption.ifSome(capture => {
+                    const button: HTMLElement = (
+                        <Button lifecycle={lifecycle}
+                                onClick={({shiftKey}) => captureDevices.setArm(capture, !shiftKey)}
+                                className="arm"
+                                appearance={{color: Colors.shadow, activeColor: Colors.red}}>
+                            <Icon symbol={IconSymbol.Record}/>
+                        </Button>)
+                    lifecycle.ownAll(
+                        TextTooltip.default(button, () => capture.label),
+                        capture.armed.catchupAndSubscribe(owner =>
+                            button.classList.toggle("active", owner.getValue()))
+                    )
+                    return button
+                })}
+            </div>
+            <div className="volume">
+                {volumeControl}
+                <HorizontalPeakMeter lifecycle={lifecycle} peaksInDb={peaksInDb}/>
+            </div>
+            <div className="panning">{panningControl}</div>
         </div>
     )
 }

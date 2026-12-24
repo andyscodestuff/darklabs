@@ -6,28 +6,33 @@ component
   z-index: 1
 
   > canvas
-    top: 25%
     width: 100%
-    height: 75%
+    height: 100%
     position: absolute
-    font-size: 0.5em
+    font-size: 0.625rem
 
   > div.cursor
-    top: 4px
+    top: 0
     width: 1px
     min-height: 0.75rem
-    height: calc(100% + var(--cursor-height) - 4px)
+    height: calc(100% + var(--cursor-height))
     background-color: var(--color-bright)
-    opacity: 0.5
     position: absolute
-    box-shadow: 0 2px 2px 0 black
     pointer-events: none
     transform: translate(-0.5px)
 
+    &::before
+      content: ""
+      position: absolute
+      top: 0
+      left: -2px
+      width: 5px
+      height: 5px
+      border-radius: 50%
+      background-color: inherit
+
     &.step-recording
-      opacity: 1.0
       background-color: var(--color-red)
 
     .recording &
-      opacity: 1.0
       background-color: var(--color-red)

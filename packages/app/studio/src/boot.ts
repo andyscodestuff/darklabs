@@ -96,7 +96,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         document.querySelector("#preloader")?.remove()
         Dialogs.show({
             headline: "Unsupported Sample Rate",
-            content: `Your browser runs audio at ${context.sampleRate} Hz. openDAW does not support sample rates below 44100 Hz.`,
+            content: `Your browser runs audio at ${context.sampleRate} Hz. Darklabs does not support sample rates below 44100 Hz.`,
             excludeOk: true,
             cancelable: false
         }).catch(EmptyExec)
@@ -127,8 +127,8 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         Dialogs.info({
             headline: "Devices Unavailable",
             message: unreachable
-                ? "openDAW could not load its devices. This is usually a temporary network issue, please reload the page."
-                : `openDAW could not read its devices (${Errors.toString(plugins.error)}). Please report this issue.`
+                ? "Darklabs could not load its devices. This is usually a temporary network issue, please reload the page."
+                : `Darklabs could not read its devices (${Errors.toString(plugins.error)}). Please report this issue.`
         }).finally()
         return
     }
@@ -143,7 +143,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         document.querySelector("#preloader")?.remove()
         Dialogs.info({
             headline: "Engine Unavailable",
-            message: "openDAW could not load its audio engine. This is usually a temporary network issue, please reload the page."
+            message: "Darklabs could not load its audio engine. This is usually a temporary network issue, please reload the page."
         }).finally()
         return
     }
@@ -232,7 +232,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     if (opfsProbe.status === "rejected" || !opfsProbe.value) {
         Dialogs.info({
             headline: "Storage Unavailable",
-            message: "openDAW cannot start because the browser is blocking access to private storage, so samples, presets and projects cannot be persisted. This typically happens in Private Browsing mode. Please reopen openDAW in a regular browser window."
+            message: "Darklabs cannot start because the browser is blocking access to private storage, so samples, presets and projects cannot be persisted. This typically happens in Private Browsing mode. Please reopen Darklabs in a regular browser window."
         }).finally()
         return
     }

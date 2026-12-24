@@ -1,6 +1,7 @@
 import css from "./DevicePanel.sass?inline"
 import {
     asDefined,
+    DefaultObservableValue,
     isAbsent,
     isDefined,
     isInstanceOf,
@@ -17,7 +18,7 @@ import {
 } from "@opendaw/lib-std"
 import {appendChildren, createElement, JsxValue} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService"
-import {AudioUnitBox, BoxVisitor, InstrumentCompositeCellBox, PlayfieldSampleBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, BoxVisitor, InstrumentCompositeCellBox, PlayfieldSampleBox, TapeDeviceBox} from "@opendaw/studio-boxes"
 import {
     AudioEffectDeviceAdapter,
     AudioUnitInputAdapter,
@@ -32,7 +33,15 @@ import {
 import {ScrollModel} from "@/ui/components/ScrollModel.ts"
 import {Orientation, Scroller} from "@/ui/components/Scroller"
 import {DeviceMidiMeter} from "@/ui/devices/panel/DeviceMidiMeter.tsx"
-import {ChannelStrip} from "@/ui/mixer/ChannelStrip"
+import {ChannelControls} from "@/ui/devices/panel/ChannelControls"
+import {ChainPresetControls} from "@/ui/devices/panel/ChainPresetControls"
+import {AddEffectCard} from "@/ui/devices/panel/AddEffectCard"
+import {DevicePanelHeader} from "@/ui/devices/panel/DevicePanelHeader"
+import {UnitColor} from "@/ui/timeline/tracks/audio-unit/UnitColor"
+import {installTrackHeaderMenu} from "@/ui/timeline/tracks/audio-unit/headers/TrackHeaderMenu"
+import {PanelType} from "@/ui/workspace/PanelType"
+import {Icon} from "@/ui/components/Icon"
+import {Button} from "@opendaw/plugin-ui"
 import {installAutoScroll} from "@/ui/AutoScroll"
 import {AnimationFrame, deferNextFrame, Events, Html, Keyboard, ShortcutManager} from "@opendaw/lib-dom"
 import {DevicePanelShortcuts} from "@/ui/shortcuts/DevicePanelShortcuts"
@@ -43,8 +52,8 @@ import {NoAudioUnitSelectedPlaceholder} from "@/ui/devices/panel/NoAudioUnitSele
 import {DeviceMount} from "@/ui/devices/panel/DeviceMount"
 import {ChildReconciler} from "@/ui/devices/panel/ChildReconciler"
 import {Box} from "@opendaw/lib-box"
-import {Pointers} from "@opendaw/studio-enums"
-import {DevicesClipboard, Project, ProjectProfile} from "@opendaw/studio-core"
+import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
+import {DevicesClipboard, MenuItem, Project, ProjectProfile} from "@opendaw/studio-core"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {InsertButton} from "@/ui/devices/panel/InsertButton"
@@ -67,7 +76,10 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
     const midiEffectsContainer: HTMLElement = <div className="midi-container"/>
     const instrumentContainer: HTMLElement = <div className="source-container"/>
     const audioEffectsContainer: HTMLElement = <div className="audio-container"/>
-    const channelStripContainer: HTMLElement = <div className="channel-strip-container"/>
+    const unitContainer: HTMLElement = <div className="unit"/>
+    const presetContainer: HTMLElement = <div className="preset"/>
+    const channelContainer: HTMLElement = <div className="channel"/>
+    const showTape = new DefaultObservableValue(false)
     const noAudioUnitSelectedPlaceholder: HTMLElement = (
         <NoAudioUnitSelectedPlaceholder lifecycle={lifecycle} service={service}/>
     )
@@ -95,12 +107,14 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
                 () => ({type: "insert", host, accepts, index: adapter.indexField.getValue() + 1}))
         ])
     ]
+    const addEffectContainer: HTMLElement = <div className="add-effect"/>
     const containers: HTMLElement = (
         <div className="containers">
             {cellContainer}
             {midiEffectsContainer}
             {instrumentContainer}
             {audioEffectsContainer}
+            {addEffectContainer}
         </div>
     )
     const devices: HTMLElement = (
@@ -162,8 +176,9 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         const previouslyFocused: Nullable<HTMLElement> = isInstanceOf(activeElement, HTMLElement)
             && element.contains(activeElement) ? activeElement : null
         Html.empty(cellContainer)
-        Html.empty(channelStripContainer)
         chainLifecycle.terminate()
+        const clearUnit = (): void => [unitContainer, presetContainer, channelContainer, addEffectContainer].forEach(Html.empty)
+        clearUnit()
         const clearChains = (): void => [midiEffectsContainer, instrumentContainer, audioEffectsContainer].forEach(Html.empty)
         const profile = service.projectProfileService.getValue()
         if (profile.isEmpty()) {
@@ -219,12 +234,24 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         ChildReconciler.reconcile(audioEffectsContainer, deviceHost.audioEffects.nonEmpty()
             ? insertButtons(deviceHost, "audio", audioAdapters, editorOf)
             : audioAdapters.map(adapter => editorOf(adapter.uuid)))
-        appendChildren(channelStripContainer, (
-            <ChannelStrip lifecycle={chainLifecycle}
-                          service={service}
-                          adapter={deviceHost.audioUnitBoxAdapter()}
-                          compact={true}/>
-        ))
+        const unit = deviceHost.audioUnitBoxAdapter()
+        const isTape = instrument.mapOr(({box}) => isInstanceOf(box, TapeDeviceBox), false)
+        instrumentContainer.classList.toggle("hidden", isTape && !showTape.getValue())
+        if (deviceHost.audioEffects.nonEmpty()) {
+            appendChildren(addEffectContainer, <AddEffectCard onClick={() => DeviceDialog.open(service,
+                {type: "insert", host: deviceHost, accepts: "audio", index: audioAdapters.length})}/>)
+        }
+        const populateMenu = (parent: MenuItem): void => {
+            installTrackHeaderMenu(service, unit, Option.None)(parent)
+            parent.addMenuItem(MenuItem.default({
+                label: "Show Tape Machine", hidden: !isTape, checked: showTape.getValue(), separatorBefore: true
+            }).setTriggerProcedure(() => showTape.setValue(!showTape.getValue())))
+        }
+        chainLifecycle.own(UnitColor.subscribe(unit, color => element.style.setProperty("--color", color)))
+        appendChildren(unitContainer, <DevicePanelHeader lifecycle={chainLifecycle} service={service} unit={unit}/>)
+        appendChildren(presetContainer, <ChainPresetControls lifecycle={chainLifecycle} service={service} unit={unit}
+                                                             populateMenu={populateMenu}/>)
+        appendChildren(channelContainer, <ChannelControls lifecycle={chainLifecycle} service={service} unit={unit}/>)
         updateScroller()
         revealPending()
         if (isNotNull(previouslyFocused)) {
@@ -328,12 +355,23 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
     )
     const element: HTMLElement = (
         <div className={className} data-device-panel>
-            <div className="devices">
-                {devices}
-                <Scroller lifecycle={lifecycle} model={scrollModel} floating={true}
-                          orientation={Orientation.horizontal}/>
+            <header>
+                <Button lifecycle={lifecycle} className="pill small round"
+                        appearance={{color: Colors.bright, tooltip: "Close"}}
+                        onClick={() => service.panelLayout.toggle(PanelType.DevicePanel)}>
+                    <Icon symbol={IconSymbol.Cross}/>
+                </Button>
+                {unitContainer}
+            </header>
+            <div className="body">
+                {presetContainer}
+                <div className="devices">
+                    {devices}
+                    <Scroller lifecycle={lifecycle} model={scrollModel} floating={true}
+                              orientation={Orientation.horizontal}/>
+                </div>
+                {channelContainer}
             </div>
-            {channelStripContainer}
         </div>
     )
     updateDom.request()
@@ -382,6 +420,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             editing.modify(() => api.deleteAudioUnit(audioUnit.box))
             return true
         }),
+        showTape.subscribe(updateDom.request),
         service.subscribeSignal(({uuid}) => {
             pendingReveal.wrap(uuid)
             AnimationFrame.once(revealPending)

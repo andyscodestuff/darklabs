@@ -44,7 +44,6 @@ export const ModulatorsLane = ({lifecycle, service, collapsed}: Construct) => {
             <div className={Html.buildClassList(RegionLaneClassName, "deactive")}/>
         </div>
     )
-    element.style.setProperty("--guide-display", "none")
     const clipCellsLifecycle = lifecycle.own(new Terminator())
     lifecycle.ownAll(
         service.timeline.clips.scroll.catchupAndSubscribe(owner => clipArea.scrollLeft = owner.getValue()),

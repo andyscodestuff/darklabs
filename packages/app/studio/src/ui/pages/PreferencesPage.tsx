@@ -98,7 +98,7 @@ export const PreferencesPage: PageFactory<StudioService> = ({lifecycle, service}
                             <Button lifecycle={lifecycle} onClick={() => StudioShortcutManager.toJSONString(contexts)
                                 .ifSome(async jsonString => {
                                     const {status, error} = await Promises.tryCatch(Files.save(
-                                        new TextEncoder().encode(jsonString).buffer, {suggestedName: "openDAW.shortcuts.json"}))
+                                        new TextEncoder().encode(jsonString).buffer, {suggestedName: "Darklabs.shortcuts.json"}))
                                     if (status === "rejected" && !Errors.isAbort(error)) {console.warn(error)}
                                 })}
                                     appearance={{cursor: "pointer", color: Colors.green}}>SAVE</Button>

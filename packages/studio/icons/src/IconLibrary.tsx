@@ -1110,6 +1110,15 @@ export const IconLibrary = () => (
                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 20c2-7 7-13 16-16c0 7-4 12-12 12M4 20l7-8"/>
             </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.Mic)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/>
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.Plus)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14"/>
+            </symbol>
             <symbol id={IconSymbol.toName(IconSymbol.Hamburger)} viewBox="0 0 24 24"
                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M4 6h16M4 12h16M4 18h16"/>

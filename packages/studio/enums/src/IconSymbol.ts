@@ -220,6 +220,8 @@ export enum IconSymbol {
     ZoomOut,
     Cross,
     Lyrics,
+    Mic,
+    Plus,
     Hamburger,
     ChevronDown,
     ChevronLeft,

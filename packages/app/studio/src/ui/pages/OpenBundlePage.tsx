@@ -26,7 +26,7 @@ const stageSource = async (): Promise<Option<string>> => {
     if (CommunityLink.allowedOrigins(import.meta.env.DEV).includes(origin)) {return Option.wrap(result.value.toString())}
     const approved = await RuntimeNotifier.approve({
         headline: "Open Project",
-        message: `This project comes from ${host}, not from openDAW. It may contain scripts that run in openDAW. Only open projects from sites you trust.`,
+        message: `This project comes from ${host}, not from Darklabs. It may contain scripts that run in Darklabs. Only open projects from sites you trust.`,
         approveText: "Open"
     })
     return approved ? Option.wrap(result.value.toString()) : Option.None

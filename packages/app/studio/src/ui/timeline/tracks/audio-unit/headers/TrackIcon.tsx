@@ -1,9 +1,14 @@
 import {Lifecycle, Terminator, UUID} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
-import {AudioUnitBoxAdapter, ColorCodes} from "@opendaw/studio-adapters"
+import {AudioUnitBoxAdapter} from "@opendaw/studio-adapters"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {Icon} from "@/ui/components/Icon.tsx"
 import {StudioService} from "@/service/StudioService"
+
+const iconOf = (name: string): IconSymbol => {
+    const symbol = IconSymbol.fromName(name)
+    return symbol === IconSymbol.Tape ? IconSymbol.Mic : symbol
+}
 
 type Construct = {
     lifecycle: Lifecycle
@@ -28,8 +33,7 @@ export const TrackIcon = ({lifecycle, service, audioUnitBoxAdapter}: Construct) 
             optAdapter.match({
                 none: () => replaceChildren(element, <Icon symbol={IconSymbol.AudioBus}/>, lockIcon),
                 some: inputAdapter => iconLifecycle.own(inputAdapter.iconField.catchupAndSubscribe(field =>
-                    replaceChildren(element, <Icon symbol={IconSymbol.fromName(field.getValue())}
-                                                   style={{color: ColorCodes.forAudioType(audioUnitBoxAdapter.type).toString()}}/>, lockIcon)))
+                    replaceChildren(element, <Icon symbol={iconOf(field.getValue())}/>, lockIcon)))
             })
         }),
         audioUnitFreeze.subscribe((uuid: UUID.Bytes) => {

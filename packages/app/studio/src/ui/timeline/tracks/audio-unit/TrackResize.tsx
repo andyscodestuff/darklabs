@@ -33,7 +33,9 @@ export const installTrackResize = (lifecycle: Lifecycle, service: StudioService,
             const startY = event.clientY
             const startScroll = scrollModel.position
             const viewport = asDefined(scrollableContainer.parentElement, "no viewport")
-            const minimum = Math.ceil(parseFloat(getComputedStyle(header).gridTemplateRows))
+            const {gridTemplateRows, paddingTop, paddingBottom} = getComputedStyle(header)
+            const minimum = Math.ceil([...gridTemplateRows.split(" "), paddingTop, paddingBottom]
+                .reduce((sum, length) => sum + parseFloat(length), 0.0))
             let pointerY = event.clientY
             const apply = () => {
                 const value = clamp(Math.round(startHeight + pointerY - startY + scrollModel.position - startScroll),

@@ -31,6 +31,10 @@ export namespace RegionColorDefaults {
         return hue >= 0 ? hue : forTrackType(trackBox.type.getValue())
     }
 
+    export const UnitHues: ReadonlyArray<int> = [41, 282, 4, 200, 145, 325, 22, 175, 238, 90]
+
+    export const unitHue = (unitIndex: int): int => UnitHues[unitIndex % UnitHues.length]
+
     export const set = (type: TrackType, hue: int): void =>
         keyOf(type).ifSome(key => {StudioPreferences.settings["region-colors"][key] = hue})
 

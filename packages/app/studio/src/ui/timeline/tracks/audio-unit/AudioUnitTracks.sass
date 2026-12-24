@@ -1,4 +1,3 @@
-@use "@/audio-unit"
 @use "@/colors"
 @use "@/mixins"
 
@@ -11,7 +10,6 @@ component
   pointer-events: none
 
   @include mixins.unit-type-colors
-  @include audio-unit.audio-unit-line
 
   &.modulator
     --color: var(--color-blue)
@@ -28,11 +26,14 @@ component
   > div.unit-line
     position: absolute
     grid-column: 1 / 2
-    left: var(--folder-offset, 0px)
-    width: var(--unit-line-width, 4px)
+    right: 0
+    width: 3px
     height: 100%
-    border-radius: audio-unit.$LINE_RADIUS
-    background-color: var(--unit-line-color)
+    z-index: 5
+    background-color: transparent
+
+  &.line-active > div.unit-line
+    background-color: var(--color)
 
   &.folder-hidden
     display: none

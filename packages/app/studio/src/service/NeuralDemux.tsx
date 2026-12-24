@@ -130,7 +130,7 @@ export namespace NeuralDemux {
     export const run = async (service: StudioService): Promise<void> => {
         const approved = await RuntimeNotifier.approve({
             headline: "Neural Demux",
-            message: "Separates an audio file into drums, bass, vocals and other, and turns it into an openDAW project.",
+            message: "Separates an audio file into drums, bass, vocals and other, and turns it into a Darklabs project.",
             approveText: "Browse...",
             cancelText: "Cancel"
         })

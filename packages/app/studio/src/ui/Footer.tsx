@@ -16,7 +16,7 @@ import {AudioData} from "@opendaw/lib-dsp"
 import {FooterItem} from "@/ui/FooterItem"
 import {LatencyWarning} from "@/ui/LatencyWarning"
 import {StorageUsage} from "@/storage/StorageUsage"
-import {PanelTabs, panelTab} from "@/ui/workspace/PanelTabs"
+import {PanelTab, PanelTabs} from "@/ui/workspace/PanelTabs"
 import {PanelType} from "@/ui/workspace/PanelType"
 import {Button} from "@opendaw/plugin-ui"
 import {ShortcutSheet} from "@/ui/components/ShortcutSheet"
@@ -74,6 +74,13 @@ const publishOpenProject = async (service: StudioService): Promise<void> => {
     if (saved.isEmpty()) {return}
     return PublishProject.run(saved.unwrap())
 }
+
+const panelTab = ({panelLayout}: StudioService, label: string, icon: IconSymbol, type: PanelType): PanelTab => ({
+    label, icon,
+    isActive: () => panelLayout.getByType(type).isVisible,
+    isAvailable: () => panelLayout.getByType(type).panelState.nonEmpty(),
+    onClick: () => panelLayout.toggle(type)
+})
 
 export const Footer = ({lifecycle, service}: Construct) => {
     const {audioContext, buildInfo, engine, layout: {screen}} = service

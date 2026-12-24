@@ -23,10 +23,7 @@ export namespace RegionPaintBucket {
         const fullSat = 100 * saturationFactor
         const normSat = 75 * saturationFactor
         const lessSat = 60 * saturationFactor
-        const labelColor = selected ? `hsl(${hue}, ${normSat}%, 10%)` : `hsl(${hue}, ${normSat}%, 68%)`
-        const labelBackground = selected ? `hsla(${hue}, ${fullSat}%, 60%, 0.85)` : `hsla(${hue}, ${lessSat}%, 60%, 0.28)`
         const contentColor = `hsl(${hue}, ${normSat}%, 55%)`
-        const contentBackground = selected ? `hsla(${hue}, ${normSat}%, 60%, 0.12)` : `hsla(${hue}, ${normSat}%, 60%, 0.07)`
         const loopStrokeColor = `hsl(${hue}, ${normSat}%, 58%)`
         const handleColor = `hsl(${hue}, ${normSat}%, 70%)`
         if (style === "modern") {
@@ -38,9 +35,13 @@ export namespace RegionPaintBucket {
                 fadeColor: `hsla(${hue}, ${lessSat}%, 60%, 0.28)`, outlineColor: `hsl(${hue}, ${20 * saturationFactor}%, 62%)`
             }
         }
+        const lift = selected ? 10 : 0
         return {
-            labelColor, labelBackground, contentColor, contentBackground, loopStrokeColor, handleColor,
-            fadeColor: labelBackground, outlineColor: labelBackground
+            labelColor: Colors.bright.toString(),
+            labelBackground: `hsl(${hue}, ${normSat}%, ${21 + lift}%)`,
+            contentColor: `hsl(${hue}, ${fullSat}%, ${54 + lift}%)`,
+            contentBackground: `hsl(${hue}, ${normSat}%, ${28 + lift}%)`,
+            loopStrokeColor, handleColor, fadeColor: "rgba(0, 0, 0, 0.35)", outlineColor: Colors.bright.toString()
         }
     }
 }

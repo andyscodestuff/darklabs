@@ -21,8 +21,8 @@ type Construct = {
 // tree guides), minus the unit duties it has no owner for.
 export const ModulatorTrackHeader = ({lifecycle, service, trackBoxAdapter}: Construct) => {
     const {project} = service
-    const nameLabel: HTMLElement = <h5 className="device-name" style={{color: Colors.dark.toString()}}/>
-    const controlLabel: HTMLElement = <h5 className="control-label" style={{color: Colors.shadow.toString()}}/>
+    const nameLabel: HTMLElement = <h5 className="device-name"/>
+    const controlLabel: HTMLElement = <h5 className="control-label"/>
     // The lane's owner is the modulator, not an audio unit, so it is reached through the parameter the lane
     // targets (the same route the knob's "Remove Automation" takes).
     const optTracks = (): Option<ParameterTracks> => trackBoxAdapter.target.targetVertex
@@ -45,9 +45,9 @@ export const ModulatorTrackHeader = ({lifecycle, service, trackBoxAdapter}: Cons
                     .setTriggerProcedure(() => project.editing.modify(() => trackBoxAdapter.enabled.toggle())),
                 MenuItem.default({label: "Remove Automation", separatorBefore: true})
                     .setTriggerProcedure(deleteLane)))}
-                        style={{minWidth: "0", justifySelf: "end"}}
+                        className="track-menu"
                         appearance={{color: Colors.shadow, activeColor: Colors.cream}}>
-                <Icon symbol={IconSymbol.Menu} style={{fontSize: "0.75em"}}/>
+                <Icon symbol={IconSymbol.Menu}/>
             </MenuButton>
         </div>
     )

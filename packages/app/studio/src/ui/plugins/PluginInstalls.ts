@@ -40,8 +40,8 @@ export namespace PluginInstalls {
         if (!isDefined(file)) {return}
         const approved = await Dialogs.approve({
             headline: "Install Plugin",
-            message: `${file.name} adds its own devices to openDAW. Its code runs sandboxed, with no access to the internet `
-                + "or your other projects. It can change its own devices and open openDAW's file dialogs. "
+            message: `${file.name} adds its own devices to Darklabs. Its code runs sandboxed, with no access to the internet `
+                + "or your other projects. It can change its own devices and open Darklabs' file dialogs. "
                 + "Only install plugins from people you trust.",
             approveText: "Install", cancelText: "Cancel"
         })
@@ -131,7 +131,7 @@ export namespace PluginInstalls {
         await refresh()
         await Dialogs.info({
             headline: "Plugin Removed",
-            message: `${label} is deleted and stays loaded until you reload openDAW. After the reload, projects that use it `
+            message: `${label} is deleted and stays loaded until you reload Darklabs. After the reload, projects that use it `
                 + "show its devices as unavailable."
         })
     }

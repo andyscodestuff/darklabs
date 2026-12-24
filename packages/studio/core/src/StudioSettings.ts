@@ -38,7 +38,7 @@ export const StudioSettingsSchema = z.object({
         "follow-cursor": z.boolean(),
         "region-style": z.enum(RegionStyleOptions).catch("classic")
     }).default({
-        "markers": true,
+        "markers": false,
         "tempo": false,
         "signature": false,
         "key": false,

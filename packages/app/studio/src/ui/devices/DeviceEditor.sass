@@ -1,5 +1,4 @@
 @use "@/mixins"
-@use "@/colors"
 
 component
   display: grid
@@ -7,31 +6,34 @@ component
   grid-template-columns: auto 1rem
   width: min-content
   height: 100%
+  box-sizing: border-box
+  padding: 0 0.375rem 0.375rem 0.375rem
+  border-radius: 0.5rem
+  background-color: var(--color-panel-background-dark)
   overflow: hidden
   outline: none
 
   @include mixins.dragging
 
   &:not(.enabled)
-    filter: brightness(0.5) grayscale(1.0)
+    > :not(header), > header > :not(.switch):not(.remove)
+      opacity: 0.35
+      filter: grayscale(1.0)
 
   > header
-    &.selected
-      border-radius: 0 0 3px 3px
-      background-color: rgba(white, 0.03)
-    display: grid
-    grid-template-columns: auto auto 1fr auto
-    line-height: 2rem
+    grid-column: 1 / -1
+    display: flex
     align-items: center
-    column-gap: 3px
-    padding: 0 1px 0 0.25rem
-    font-size: 11px
+    column-gap: 0.375rem
+    font-size: 0.75rem
+    font-weight: 600
+    line-height: 2rem
     overflow: hidden
-    color: var(--color-blue)
+    color: var(--color-bright)
     outline: none
 
-    &.with-tools
-      grid-template-columns: auto auto 1fr auto auto
+    &.selected > h1
+      color: var(--color)
 
     > .header-tools
       display: flex
@@ -47,60 +49,97 @@ component
         color: orange
         cursor: pointer
 
-    &::after
-      content: ""
-      display: block
-      grid-column: 1 / -1
-      height: 2px
-      background: linear-gradient(to bottom, rgba(black, 0.2) 0 1px, rgba(white, 0.03) 1px 2px)
-
-    > svg
-      pointer-events: bounding-box
-      font-size: 14px
+    > .switch
+      flex: 0 0 auto
+      position: relative
+      width: 1.25rem
+      height: 0.75rem
+      border-radius: 0.375rem
+      background-color: var(--color-black)
       cursor: pointer
 
+      &::after
+        content: ""
+        position: absolute
+        top: 0.125rem
+        left: 0.125rem
+        width: 0.5rem
+        height: 0.5rem
+        border-radius: 50%
+        background-color: var(--color-background)
+        transition: left 0.1s
+
+    > svg
+      flex: 0 0 auto
+      pointer-events: bounding-box
+      font-size: 0.75rem
+      cursor: pointer
+
+    > .kind
+      display: none
+
+    > button
+      flex: 0 0 auto
+      min-width: 0
+      padding: 0
+
+      &.presets
+        font-size: 0.75rem
+        color: var(--color-gray)
+
+        &:disabled
+          display: none
+
+      &.more
+        font-size: 0.75rem
+
     > h1
+      flex: 1 1 0
+      min-width: 0
+      text-align: center
       white-space: nowrap
       overflow: hidden
       text-overflow: ellipsis
       font-size: inherit
-      letter-spacing: 0.03em
+      font-weight: inherit
       min-height: 2rem
 
-  &.minimized > header
-    position: relative
-    grid-row: 1 / -1
-    width: 1.25rem
-    grid-template-columns: 1fr
-    grid-template-rows: 2rem auto 1fr
-    padding: 0 0.25rem
+  &.enabled > header > .switch
+    background-color: var(--color-bright)
 
     &::after
-      display: none
+      left: 0.625rem
 
-    > .header-tools
-      display: none
+  &.minimized
+    padding: 0 0.25rem
 
-    > svg:nth-of-type(2)
-      margin-top: -5px
+    > header
+      grid-row: 1 / -1
+      flex-direction: column
+      row-gap: 0.5rem
+      padding: 0.625rem 0 0.375rem 0
+      width: 1.75rem
 
-    > button
-      position: absolute
-      bottom: 0.25rem
-      left: 50%
-      transform: translateX(-50%)
-      min-width: 0
-      padding: 0
+      > .fold
+        transform: rotate(180deg)
 
-    > h1
-      padding-top: 0.25rem
-      writing-mode: vertical-rl
-      text-orientation: mixed
-      min-width: 23px
-      @include mixins.height-available
+      > .kind
+        display: block
+        order: 1
+        cursor: auto
 
-      svg
-        transform: rotate(90deg)
+      > .header-tools, > button, > .remove
+        display: none
+
+      > h1
+        writing-mode: vertical-rl
+        text-orientation: mixed
+        text-align: left
+        min-height: 0
+        line-height: 1.75rem
+
+        svg
+          transform: rotate(90deg)
 
   h5
     @include mixins.DeviceLabel

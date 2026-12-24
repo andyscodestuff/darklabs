@@ -1,0 +1,47 @@
+component
+  flex: 0 0 auto
+  width: calc(var(--timeline-header-width) - 0.75rem)
+  padding: 0.5rem 0.25rem 0.5rem 0.75rem
+  display: flex
+  flex-direction: column
+  row-gap: 0.625rem
+
+  > .top
+    display: flex
+    justify-content: space-between
+    align-items: flex-start
+
+    > .tile
+      width: 3.5rem
+      height: 3.5rem
+      display: grid
+      place-items: center
+      border-radius: 0.375rem
+      font-size: 1.75rem
+      color: var(--color-bright)
+      background: linear-gradient(135deg, var(--color), color-mix(in srgb, var(--color), black 75%))
+
+    > .menu
+      min-width: 1.5rem
+      font-size: 0.875rem
+
+  > .pager
+    padding: 0
+
+    > .name
+      flex: 1 1 0
+      min-width: 0
+      overflow: hidden
+      color: inherit
+
+      > label
+        width: 100%
+        min-width: 0
+
+      span
+        overflow: hidden
+        text-overflow: ellipsis
+        white-space: nowrap
+
+  > .save
+    align-self: stretch

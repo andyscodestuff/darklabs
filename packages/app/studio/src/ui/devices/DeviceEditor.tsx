@@ -21,6 +21,7 @@ import {DebugMenus} from "@/ui/menu/debug.ts"
 import {DeviceDragging} from "@/ui/devices/DeviceDragging"
 import {Events, Html} from "@opendaw/lib-dom"
 import {TextScroller} from "@/ui/TextScroller"
+import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {StringField} from "@opendaw/lib-box"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Promises} from "@opendaw/lib-runtime"
@@ -147,17 +148,20 @@ export const DeviceEditor =
                     )
                     lifecycle.own(DeviceDragging.install(project, element, adapter, color,
                         () => {dragStartedOnHeader = true}))
-                }} className={isDefined(populateHeader) ? "with-tools" : ""} style={{color: color.toString()}}>
-                    <Icon symbol={icon} onInit={element =>
+                }} className={isDefined(populateHeader) ? "with-tools" : ""}>
+                    <Icon symbol={IconSymbol.ChevronLeft} className="fold" onInit={element =>
                         lifecycle.ownAll(
+                            TextTooltip.default(element, () => "Collapse"),
                             Events.subscribe(element, "pointerdown", event => event.stopPropagation()),
                             Events.subscribe(element, "click", () => editing.modify(() => minimizedField.toggle()))
                         )}/>
-                    <Icon symbol={IconSymbol.Shutdown} onInit={element =>
+                    <div className="switch" onInit={element =>
                         lifecycle.ownAll(
+                            TextTooltip.default(element, () => "Turn on or off"),
                             Events.subscribe(element, "pointerdown", event => event.stopPropagation()),
                             Events.subscribe(element, "click", () => editing.modify(() => enabledField.toggle()))
                         )}/>
+                    <Icon symbol={icon} className="kind"/>
                     {(createLabel ?? defaultLabelFactory(lifecycle, editing, labelField))()}
                     {isDefined(populateHeader) && (
                         <div className="header-tools" onInit={element => lifecycle.own(
@@ -205,7 +209,7 @@ export const DeviceEditor =
                                 }
                             })}
                                         appearance={{tooltip: "Load preset"}}
-                                        style={{fontSize: "14px", color: "currentColor"}}>
+                                        className="presets">
                                 <Icon symbol={IconSymbol.Folder}/>
                             </MenuButton>
                         )
@@ -214,17 +218,25 @@ export const DeviceEditor =
                         lifecycle.own(availability.subscribe(apply))
                         return button
                     })()}
+                    <MenuButton root={MenuItem.root()
+                        .setRuntimeChildrenProcedure(parent => {
+                            populateMenu(parent)
+                            parent.addMenuItem(DebugMenus.debugBox(box))
+                        })} className="more" appearance={{color: Colors.gray, activeColor: Colors.bright}}>
+                        <Icon symbol={IconSymbol.Menu}/>
+                    </MenuButton>
+                    {Devices.isEffect(adapter) && (
+                        <Icon symbol={IconSymbol.Cross} className="remove" onInit={element =>
+                            lifecycle.ownAll(
+                                TextTooltip.default(element, () => "Remove effect"),
+                                Events.subscribe(element, "pointerdown", event => event.stopPropagation()),
+                                Events.subscribe(element, "click", () => editing.modify(() =>
+                                    Devices.deleteEffectDevices([adapter])))
+                            )}/>
+                    )}
                 </header>
-                <MenuButton root={MenuItem.root()
-                    .setRuntimeChildrenProcedure(parent => {
-                        populateMenu(parent)
-                        parent.addMenuItem(DebugMenus.debugBox(box))
-                    })} style={{minWidth: "0", fontSize: "0.75em"}} appearance={{color, activeColor: Colors.bright}}>
-                    <Icon symbol={IconSymbol.Menu}/>
-                </MenuButton>
                 <Group>{minimizedField.getValue() ? null : populateControls()}</Group>
                 <Group>{populateMeter()}</Group>
-                <div/>
             </div>
         )
     }

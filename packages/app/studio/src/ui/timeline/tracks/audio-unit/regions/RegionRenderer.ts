@@ -22,6 +22,8 @@ import {AudioFadeAnchors} from "@/ui/timeline/tracks/audio-unit/regions/AudioFad
 import {AudioFadeHandles} from "@/ui/timeline/tracks/audio-unit/regions/AudioFadeHandles.ts"
 
 export namespace RegionRenderer {
+    const CornerRadius = 3
+
     let audioRenderStrategy: AudioRenderer.Strategy = AudioRenderer.DefaultStrategy
 
     // noinspection JSUnusedGlobalSymbols
@@ -50,7 +52,7 @@ export namespace RegionRenderer {
 
         context.clearRect(0, 0, width, height)
         context.textBaseline = "middle"
-        context.font = `${fontSize}px ${fontFamily}`
+        context.font = `700 ${fontSize}px ${fontFamily}`
 
         const grid = true
         if (grid) {
@@ -91,18 +93,22 @@ export namespace RegionRenderer {
                     outlineColor
                 } = RegionPaintBucket.create(region, selected, trackDisabled, style)
                 context.clearRect(x0Int, 0, xnInt, height)
+                context.save()
+                context.beginPath()
+                context.roundRect(x0Int, 0, xnInt, height, Math.min(CornerRadius * dpr, xnInt / 2))
+                context.clip()
                 context.fillStyle = labelBackground
                 context.fillRect(x0Int, 0, xnInt, labelFill)
                 context.fillStyle = contentBackground
                 context.fillRect(x0Int, labelHeight, xnInt, height - labelHeight)
-                const maxTextWidth = xnInt - 3 * dpr // subtract text-padding
+                const maxTextWidth = xnInt - 7 * dpr // subtract text-padding
                 context.fillStyle = labelColor
                 if (strategy.readMirror(region)) {
-                    context.font = `italic ${fontSize}px ${fontFamily}`
+                    context.font = `italic 700 ${fontSize}px ${fontFamily}`
                 } else {
-                    context.font = `${fontSize}px ${fontFamily}`
+                    context.font = `700 ${fontSize}px ${fontFamily}`
                 }
-                const textX = x0Int + 3 * dpr
+                const textX = x0Int + 5 * dpr
                 const textY = 1 + labelHeight / 2
                 const name = Context2d.truncateText(context, TimelineLabels.forRegion(region), maxTextWidth)
                 context.fillText(name.text, textX, textY)
@@ -110,7 +116,7 @@ export namespace RegionRenderer {
                     const space = name.text.length === 0 ? 0 : context.measureText(" ").width
                     const remaining = maxTextWidth - name.width - space
                     if (remaining <= 0) {return}
-                    context.font = `italic ${fontSize}px ${fontFamily}`
+                    context.font = `italic 700 ${fontSize}px ${fontFamily}`
                     context.fillText(Context2d.truncateText(context, groove, remaining).text, textX + name.width + space, textY)
                 })
                 if (region.hasCollection) {
@@ -167,13 +173,13 @@ export namespace RegionRenderer {
                     context.restore()
                 }
                 if (selected) {
-                    const top = style === "modern" ? 0 : labelHeight
-                    context.fillStyle = outlineColor
-                    context.fillRect(x0Int, top, dpr, height - top)
-                    context.fillRect(x1Int - dpr, top, dpr, height - top)
-                    context.fillRect(x0Int, height - dpr, xnInt, dpr)
-                    if (style === "modern") {context.fillRect(x0Int, 0, xnInt, dpr)}
+                    context.strokeStyle = outlineColor
+                    context.lineWidth = dpr
+                    context.beginPath()
+                    context.roundRect(x0Int + dpr / 2, dpr / 2, xnInt - dpr, height - dpr, CornerRadius * dpr)
+                    context.stroke()
                 }
+                context.restore()
             }
         }
 

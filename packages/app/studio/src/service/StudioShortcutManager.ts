@@ -1,3 +1,4 @@
+import {RecordingStart} from "@/service/RecordingStart"
 import {
     Arrays,
     isNull,
@@ -114,7 +115,7 @@ export namespace StudioShortcutManager {
                 } else if (isRecording.getValue()) {
                     service.runIfProject(project => project.stopRecording())
                 } else {
-                    service.runIfProject(project => project.startRecording(true))
+                    service.runIfProject(project => RecordingStart.start(project, true))
                     document.querySelector<HTMLElement>("[data-scope=\"regions\"]")?.focus()
                 }
             }),
@@ -125,7 +126,7 @@ export namespace StudioShortcutManager {
                 } else if (isRecording.getValue()) {
                     service.runIfProject(project => project.stopRecording())
                 } else {
-                    service.runIfProject(project => project.startRecording(false))
+                    service.runIfProject(project => RecordingStart.start(project, false))
                     document.querySelector<HTMLElement>("[data-scope=\"regions\"]")?.focus()
                 }
             }),

@@ -45,7 +45,7 @@ export const UnitLane = ({lifecycle, service, trackManager, audioUnitBoxAdapter}
     const {viewStates} = project.userEditingManager
     const {box} = audioUnitBoxAdapter
     const populateMenu = installTrackHeaderMenu(service, audioUnitBoxAdapter, Option.None)
-    const nameLabel: HTMLElement = <h5 className="device-name" style={{color: Colors.dark.toString()}}/>
+    const nameLabel: HTMLElement = <h5 className="device-name"/>
     const iconHost: HTMLElement = (
         <TrackIcon lifecycle={lifecycle} service={service} audioUnitBoxAdapter={audioUnitBoxAdapter}/>
     )
@@ -93,7 +93,7 @@ export const UnitLane = ({lifecycle, service, trackManager, audioUnitBoxAdapter}
     iconHost.title = "Drag to move this track"
     nameLabel.title = AudioUnitGroups.isGroup(audioUnitBoxAdapter.box) ? "Double-click to rename; drag to move this group bus" : ""
     const header: HTMLElement = (
-        <div className={Html.buildClassList(TrackHeaderClassName, "is-primary")} tabindex={-1}>
+        <div className={Html.buildClassList(TrackHeaderClassName, "is-primary unit-head")} tabindex={-1}>
             {iconHost}
             <CollapseAutomationButton lifecycle={lifecycle} service={service}
                                       audioUnitBoxAdapter={audioUnitBoxAdapter}
@@ -110,9 +110,9 @@ export const UnitLane = ({lifecycle, service, trackManager, audioUnitBoxAdapter}
             {/* The same menu the track header mounts, minus the track-scoped entries (#309 follow-up): this lane
                 is the unit's only face while it has no notes/audio track, so it must offer the unit's actions. */}
             <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(populateMenu)}
-                        style={{minWidth: "0", justifySelf: "end"}}
-                        appearance={{color: Colors.shadow, activeColor: Colors.cream}}>
-                <Icon symbol={IconSymbol.Menu} style={{fontSize: "0.75em"}}/>
+                        className="track-menu"
+                        appearance={{color: Colors.dark, activeColor: Colors.bright}}>
+                <Icon symbol={IconSymbol.Menu}/>
             </MenuButton>
         </div>
     )
@@ -129,7 +129,6 @@ export const UnitLane = ({lifecycle, service, trackManager, audioUnitBoxAdapter}
             {regionArea}
         </div>
     )
-    element.style.setProperty("--guide-display", "none")
     installTrackResize(lifecycle, service, trackManager, viewStates.height(audioUnitBoxAdapter.box), element)
     const isSampleDrag = (data: AnyDragData): boolean => data.type === "sample" || data.type === "file"
     const acceptsAudio = () => audioUnitBoxAdapter.input.adapter()

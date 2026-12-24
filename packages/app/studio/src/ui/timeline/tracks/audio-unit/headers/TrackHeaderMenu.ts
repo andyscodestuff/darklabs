@@ -19,6 +19,8 @@ import {MenuCapture} from "@/ui/timeline/tracks/audio-unit/menu/capture"
 import {MenuChannelMapping} from "@/ui/timeline/tracks/audio-unit/menu/channel-mapping"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {MenuItems} from "@/ui/devices/menu-items"
+import {ColorMenu} from "@/ui/timeline/ColorMenu"
+import {UnitColor} from "@/ui/timeline/tracks/audio-unit/UnitColor"
 
 // The unit lane and the first notes/audio track carry the unit's entries, every other track only its own.
 export const installTrackHeaderMenu = (service: StudioService,
@@ -82,6 +84,11 @@ export const installTrackHeaderMenu = (service: StudioService,
             hidden: !unitLevel || audioUnitBoxAdapter.isOutput,
             selectable: project.audioUnitSelection.nonEmpty()
         }).setTriggerProcedure(guarded(() => TrackGrouping.duplicateSelectedTracks(project))),
+        MenuItem.default({
+            label: "Track Color",
+            hidden: !unitLevel || UnitColor.hueOf(audioUnitBoxAdapter).isEmpty()
+        }).setRuntimeChildrenProcedure(parent => parent.addMenuItem(ColorMenu.createPalette(
+            hue => UnitColor.set(project, audioUnitBoxAdapter, hue), UnitColor.hueOf(audioUnitBoxAdapter).unwrapOrUndefined()))),
         unitOnly(MenuItems.copyAudioUnit(audioUnitBoxAdapter)),
         MenuItem.default({
             label: "Freeze AudioUnit",

@@ -20,9 +20,10 @@ import {
 } from "@opendaw/lib-std"
 import {TimeSelection} from "@/ui/timeline/TimeSelection"
 import {Dragging} from "@opendaw/lib-dom"
+import {UnitColor} from "@/ui/timeline/tracks/audio-unit/UnitColor"
 import {
     AudioCompositeAdapter, AudioEffectCompositeCellBoxAdapter, FxBundler, AudioRegionBoxAdapter, AudioUnitBoxAdapter,
-    AudioUnitInputAdapter, ColorCodes, IndexComparator, IndexedBoxAdapter, IndexedBoxAdapterCollection,
+    AudioUnitInputAdapter, IndexComparator, IndexedBoxAdapter, IndexedBoxAdapterCollection,
     InstrumentCompositeBoxAdapter, InstrumentCompositeCellBoxAdapter, ModulatorBoxAdapter, PlayfieldDeviceBoxAdapter,
     TrackBoxAdapter, TrackType
 } from "@opendaw/studio-adapters"
@@ -302,6 +303,7 @@ export class TracksManager implements Terminable {
                         unitTracks, lifecycle: audioUnitLifecycle, synthetic: Option.None
                     }
                     this.#audioUnits.add(entry)
+                    audioUnitLifecycle.own(UnitColor.subscribe(audioUnitBoxAdapter, () => this.#invalidateOrder()))
                     audioUnitBoxAdapter.midiEffects.ifSome(chain => this.#watchDeviceChain(audioUnitLifecycle, chain))
                     audioUnitBoxAdapter.audioEffects.ifSome(chain => this.#watchDeviceChain(audioUnitLifecycle, chain))
                     this.#watchLayers(audioUnitLifecycle, audioUnitBoxAdapter.input.adapter())
@@ -587,14 +589,17 @@ export class TracksManager implements Terminable {
             unitTracks.classList.toggle("folder-hidden", !isDefined(span))
             if (!isDefined(span)) {return}
             unitTracks.style.setProperty("--folder-offset", `${span.indent}px`)
+            unitTracks.style.setProperty("--color", UnitColor.of(adapter))
             unitTracks.style.gridRow = `${span.start + 1} / ${span.end + 1}`
         })
+        const units = Array.from(new Set(layout.rows.map(row => row.unit)))
         layout.rows.forEach(row => {
             const element = this.#element(row.content)
+            element.style.setProperty("--track-number", `"${String(units.indexOf(row.unit) + 1).padStart(2, "0")}"`)
             element.style.gridRow = String(row.index + 1)
             element.style.setProperty("--folder-offset", `${row.indent}px`)
             element.style.setProperty("--color", isDefined(row.unit)
-                ? ColorCodes.forAudioType(this.#service.project.boxAdapters.adapterFor(row.unit, AudioUnitBoxAdapter).type).toString()
+                ? UnitColor.of(this.#service.project.boxAdapters.adapterFor(row.unit, AudioUnitBoxAdapter))
                 : "var(--color-blue)")
             element.classList.toggle("modulator", !isDefined(row.unit))
             if (element.parentElement !== this.#scrollContainer) {this.#scrollContainer.appendChild(element)}

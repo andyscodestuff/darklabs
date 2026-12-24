@@ -2,13 +2,15 @@
 @use "@/mixins"
 
 component
-  border-radius: 2px
   position: relative
   @include colors.panel-background
   @include mixins.clips-aware
 
   &.focused
-    background-color: color-mix(in srgb, var(--color-panel-background) 98.5%, white)
+    background-color: color-mix(in srgb, var(--color-panel-background) 97%, white)
+
+  .editing &
+    background-color: color-mix(in srgb, var(--color-panel-background), var(--color) 14%)
 
   &.deactive, &.group-preview
     @include colors.panel-background-stripes-dark

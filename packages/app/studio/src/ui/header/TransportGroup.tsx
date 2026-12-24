@@ -8,6 +8,7 @@ import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Surface} from "@/ui/surface/Surface"
 import {CountIn} from "@/ui/header/CountIn"
 import {TimeDisplay} from "@/ui/header/TimeDisplay"
+import {RecordingStart} from "@/service/RecordingStart"
 import {Html} from "@opendaw/lib-dom"
 import {ContextMenu, MenuItem, ProjectProfile} from "@opendaw/studio-core"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
@@ -37,7 +38,7 @@ export const TransportGroup = ({lifecycle, service}: Construct) => {
                         if (project.isRecording()) {
                             project.stopRecording()
                         } else {
-                            project.startRecording(!event.shiftKey)
+                            RecordingStart.start(project, !event.shiftKey)
                             document.querySelector<HTMLElement>("[data-scope=\"regions\"]")?.focus()
                         }
                     })

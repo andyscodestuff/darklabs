@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {isDefined, RuntimeNotification, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {isDefined, isInstanceOf, RuntimeNotification, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {PPQN, TimeBase} from "@opendaw/lib-dsp"
 import {AudioFileBox, AudioRegionBox, TrackBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, Sample, TrackType} from "@opendaw/studio-adapters"
@@ -32,13 +32,16 @@ class TestSampleService extends AssetService<Sample, void> {
     protected readonly boxType = AudioFileBox
     protected readonly filePickerOptions: FilePickerOptions = FilePickerAcceptTypes.WavFiles
 
-    constructor(readonly catalog: () => Promise<ReadonlyArray<Sample>>) {super()}
+    constructor(readonly catalog: () => Promise<ReadonlyArray<Sample>>,
+                readonly local: ReadonlyArray<Sample> = []) {super()}
 
     acceptsFile(): boolean {return true}
 
     async importFile(): Promise<Sample> {return Promise.reject("not expected")}
 
     protected async collectAllFiles(): Promise<ReadonlyArray<Sample>> {return this.catalog()}
+
+    protected async collectLocalFiles(): Promise<ReadonlyArray<Sample>> {return this.local}
 }
 
 const createGraphWithMissingFile = () => {
@@ -90,6 +93,15 @@ describe("replaceMissingFiles with an unreachable catalog (live error 1096)", ()
         await service.replaceMissingFiles(createGraphWithMissingFile(), manager)
         expect(approvals).toHaveLength(1)
         expect(approvals[0]).toContain("missing.wav")
+    })
+
+    it("does not ask for the catalog when every file is stored locally", async () => {
+        const boxGraph = createGraphWithMissingFile()
+        const local = boxGraph.boxes().filter(box => isInstanceOf(box, AudioFileBox)).map((box): Sample => ({
+            uuid: UUID.toString(box.address.uuid), name: "stored", bpm: 120, duration: 1, sample_rate: 48000, origin: "import"
+        }))
+        const service = new TestSampleService(() => new Promise(() => {}), local)
+        await expect(service.replaceMissingFiles(boxGraph, manager)).resolves.toBeUndefined()
     })
 
     // offline the catalogue may never arrive: a project without such files must not wait for it

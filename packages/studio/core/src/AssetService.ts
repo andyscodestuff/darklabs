@@ -11,6 +11,7 @@ import {
     Progress,
     RuntimeNotifier,
     Subscription,
+    TimeSpan,
     UUID
 } from "@opendaw/lib-std"
 import {Files} from "@opendaw/lib-dom"
@@ -31,6 +32,8 @@ export namespace AssetService {
     export type SizeEstimate = { readonly bytes: number, readonly exact: boolean }
     export type ImportEstimate = { readonly count: int, readonly bytes: number, readonly exact: boolean }
 }
+
+const CatalogTimeout = TimeSpan.seconds(15)
 
 export abstract class AssetService<T extends Sample | Soundfont, RAW = void> {
     protected abstract readonly nameSingular: string
@@ -58,9 +61,15 @@ export abstract class AssetService<T extends Sample | Soundfont, RAW = void> {
 
     async replaceMissingFiles(boxGraph: BoxGraph, manager: { invalidate: (uuid: UUID.Bytes) => void }): Promise<void> {
         // a project without such files needs no catalogue (offline it may never arrive)
-        const boxes = boxGraph.boxes().filter(box => isInstanceOf(box, this.boxType))
+        const used = boxGraph.boxes().filter(box => isInstanceOf(box, this.boxType))
+        if (used.length === 0) {return}
+        const stored = await Promises.tryCatch(this.collectLocalFiles())
+        if (stored.status === "rejected") {console.warn(`Could not list local ${this.namePlural}:`, stored.error)}
+        const local = new Set(stored.status === "resolved" ? stored.value.map(({uuid}) => uuid) : [])
+        const boxes = used.filter(box => !local.has(UUID.toString(box.address.uuid)))
         if (boxes.length === 0) {return}
-        const {status, error, value: available} = await Promises.tryCatch(this.collectAllFiles())
+        const {status, error, value: available} = await Promises.tryCatch(
+            Promises.timeout(this.collectAllFiles(), CatalogTimeout, "The catalog did not answer"))
         if (status === "rejected") {
             console.warn(`Could not collect ${this.namePlural}:`, error)
             RuntimeNotifier.notify({
@@ -186,4 +195,6 @@ export abstract class AssetService<T extends Sample | Soundfont, RAW = void> {
     }
 
     protected abstract collectAllFiles(): Promise<ReadonlyArray<T>>
+
+    protected async collectLocalFiles(): Promise<ReadonlyArray<T>> {return Arrays.empty()}
 }

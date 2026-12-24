@@ -22,13 +22,12 @@ export class SoundfontService extends AssetService<Soundfont, void> {
 
     constructor() {
         super()
-        Promise.all([
-            SoundfontStorage.get().list(),
-            FactoryCatalog.get().soundfonts()
-        ]).then(([local, remote]) => {
-            this.#local = Option.wrap(Arrays.subtract(local, remote, (a, b) => a.uuid === b.uuid))
+        SoundfontStorage.get().list().then(async stored => {
+            this.#local = Option.wrap([...stored])
+            const remote = await FactoryCatalog.get().soundfonts()
+            this.#local = this.#local.map(local => Arrays.subtract(local, remote, (a, b) => a.uuid === b.uuid))
             this.#remote = Option.wrap(remote)
-        }, error => console.warn("Failed to load soundfont index:", error))
+        }).catch(error => console.warn("Failed to load soundfont index:", error))
     }
 
     get local(): Option<ReadonlyArray<Soundfont>> {return this.#local}
@@ -81,6 +80,8 @@ export class SoundfontService extends AssetService<Soundfont, void> {
             updater.terminate()
         }
     }
+
+    protected async collectLocalFiles(): Promise<ReadonlyArray<Soundfont>> {return SoundfontStorage.get().list()}
 
     protected async collectAllFiles(): Promise<ReadonlyArray<Soundfont>> {
         console.debug("[ProjectLoad] soundfont catalogue requested")

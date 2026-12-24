@@ -1,7 +1,7 @@
 import {Arrays, Errors, int, Notifier, Observer, Option, RuntimeNotifier, Subscription, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioUnitBoxAdapter, Devices, EffectDeviceBoxAdapter, PresetDecoder, PresetHeader} from "@opendaw/studio-adapters"
-import {EffectFactories, PluginLoader, PresetEntry} from "@opendaw/studio-core"
+import {PluginLoader, PresetEntry} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {ChainRecipe, ChainRecipes} from "@/ui/devices/panel/ChainRecipes"
@@ -62,8 +62,7 @@ export namespace ChainPresets {
         const {project} = service
         if (preset.type === "recipe") {
             const {recipe} = preset
-            const {status, error} = await Promises.tryCatch(PluginLoader.ensure(
-                PluginLoader.idsOf(recipe.effects.map(({key}) => EffectFactories.AudioNamed[key].boxName))))
+            const {status, error} = await Promises.tryCatch(PluginLoader.ensure(PluginLoader.idsOf(ChainRecipes.boxNamesOf(recipe))))
             if (status === "rejected") {
                 console.warn(error)
                 RuntimeNotifier.notify({message: "Cannot load the effects of this preset.", icon: "Warning"})

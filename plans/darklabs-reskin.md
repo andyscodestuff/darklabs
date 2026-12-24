@@ -19,6 +19,14 @@ openDAW's server only answers its own sites, so the effect plugins (WebCLAP) and
 - Left out: instrument plugins (Surge XT and Odin2 are above the 25 MiB of Cloudflare Pages), presets that need openDAW's samples, script devices.
 - The loader for a user's own bundles stays hidden (`StudioFeatures.webclap`): plugin pages run on the studio's origin until `VITE_WCLAP_ORIGIN` names a separate one.
 
+## SWG MAIN preset
+
+The founder's BandLab chain in `ChainRecipes`, one card per effect. Read off the screenshot: gate, de-esser threshold and frequency, reverb mix, size and tone. Estimated from the knob angles: compressor, delay, both equalizers.
+
+- DeEsser is a two-band `FrequencySplit` at 6392 Hz with a compressor on the upper band. Narrow bands do not work: the split is subtractive, neighbouring bands cancel and the tone gets louder.
+- Graphic EQ is the 7-band curve fitted to the 5 bands of Revamp (0.3 dB off on average, 1 dB at most).
+- EQ3-M is loaded switched off, as in the original.
+
 ## Acceptance test
 
 0. Add Effect lists 80 entries, each loads and passes audio.

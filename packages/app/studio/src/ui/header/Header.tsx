@@ -20,6 +20,8 @@ import {MidiButton} from "@/ui/header/MidiButton"
 import {TempoControl} from "@/ui/header/TempoControl"
 import {MeterControl} from "@/ui/header/MeterControl"
 import {KeyControl} from "@/ui/header/KeyControl"
+import {AutoButton} from "@/ui/header/AutoButton"
+import {ProjectAnalysis} from "@/service/ProjectAnalysis"
 import {ProjectTitle} from "@/ui/header/ProjectTitle"
 import {SaveControls} from "@/ui/header/SaveControls"
 import {MasterControls} from "@/ui/header/MasterControls"
@@ -40,6 +42,8 @@ export const Header = ({lifecycle, service}: Construct) => {
         <div className="pill group">
             <MetronomeControl lifecycle={lifecycle} service={service} preferences={preferences}/>
             <TempoControl lifecycle={lifecycle} service={service}/>
+            <AutoButton lifecycle={lifecycle} tooltip="Set the BPM from the audio in your project"
+                        run={() => ProjectAnalysis.detectTempo(service)}/>
             <MeterControl lifecycle={lifecycle} service={service}/>
         </div>
     )
@@ -103,6 +107,8 @@ export const Header = ({lifecycle, service}: Construct) => {
                     {tempo}
                     <div className="pill group">
                         <KeyControl lifecycle={lifecycle} service={service}/>
+                        <AutoButton lifecycle={lifecycle} tooltip="Set the key from the music in your project"
+                                    run={() => ProjectAnalysis.detectKey(service)}/>
                     </div>
                     <div className="pill group" onInit={element => StudioPreferences.catchupAndSubscribe(enabled =>
                         element.classList.toggle("hidden", !enabled), "visibility", "base-frequency")}>

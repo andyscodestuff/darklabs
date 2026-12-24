@@ -18,6 +18,7 @@ import {
     UUID
 } from "@opendaw/lib-std"
 import {bpm} from "@opendaw/lib-dsp"
+import {ProjectAnalysis} from "@/service/ProjectAnalysis"
 import {Promises} from "@opendaw/lib-runtime"
 import {SampleStorage} from "@opendaw/studio-core"
 import {Button, FlexSpacer, NumberInput} from "@opendaw/plugin-ui"
@@ -28,11 +29,6 @@ const className = Html.adoptStyleSheet(css, "SampleDialog")
 
 export namespace SampleDialogs {
     type NameAndBpm = { name: string, bpm: number }
-
-    const snap = (value: bpm): bpm => {
-        const rounded = Math.round(value)
-        return Math.abs(value - rounded) / value < 0.005 ? rounded : Math.round(value * 10) / 10
-    }
 
     const showNameAndBpmDialog = async (headline: string,
                                         approveText: string,
@@ -62,7 +58,7 @@ export namespace SampleDialogs {
                 RuntimeNotifier.notify({message: String(error), icon: "Warning"})
                 return
             }
-            tempoValue.setValue(value.mapOr(snap, 0))
+            tempoValue.setValue(value.mapOr(ProjectAnalysis.snapTempo, 0))
         }
         const tempo: HTMLElement = (
             <div className="tempo">

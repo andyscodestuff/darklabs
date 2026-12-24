@@ -39,8 +39,8 @@ pub struct TempoConfig {
     pub prior_octaves: f64,
     /// Width (in onset-function frames) of the Gaussian applied before correlating.
     pub smoothing_sigma_frames: f32,
-    /// Highest multiple of the candidate period the comb reaches for.
-    pub max_comb_multiple: usize,
+    /// Weight of each multiple of the candidate period, from the period itself up.
+    pub comb_weights: [f32; 8],
     /// How close to a bar line the material must end for the snap to fire, in bars. This is the criterion
     /// that separates a loop cut to the grid from a file that merely happens to divide evenly: a small
     /// ABSOLUTE error in bars, so a long file with accumulated drift is refused however small its relative
@@ -61,10 +61,10 @@ impl Default for TempoConfig {
             max_analysis_seconds: 60.0,
             min_onset_peak: 40.0,
             min_correlation: 0.20,
-            prior_center_bpm: 120.0,
-            prior_octaves: 0.9,
+            prior_center_bpm: 130.0,
+            prior_octaves: 1.6,
             smoothing_sigma_frames: 1.5,
-            max_comb_multiple: 8,
+            comb_weights: [0.25, 0.8, 0.0, 0.6, 0.0, 0.0, 0.0, 0.3],
             max_snap_bars: 0.05,
             max_snap_ratio: 0.05
         }
@@ -74,7 +74,7 @@ impl Default for TempoConfig {
 #[derive(Clone, Copy, Debug)]
 pub struct TempoEstimate {
     pub bpm: f64,
-    /// Correlation of the onset function with itself at the beat lag. At or above
+    /// Correlation of the onset function with itself after one or two beats. At or above
     /// `TempoConfig::min_correlation` by construction.
     pub correlation: f32,
     /// True when the estimate was adjusted so the material spans a whole number of bars.
@@ -219,25 +219,28 @@ pub fn detect(mono: &[f32], sample_rate: f32, config: &TempoConfig) -> Option<Te
     let lag_min = lag_of_bpm(config.max_bpm) as usize;
     let lag_max = lag_of_bpm(config.min_bpm) as usize;
     // Beyond three quarters of the function the overlap is too small for the correlation to be stable.
-    let max_lag = (config.max_comb_multiple * lag_max).min(odf.len() * 3 / 4);
+    let max_lag = (config.comb_weights.len() * lag_max).min(odf.len() * 3 / 4);
     if lag_min < 1 || lag_max <= lag_min || max_lag <= lag_min {
         return None;
     }
     let acf = autocorrelation(&odf, max_lag);
     let search_max = lag_max.min(max_lag);
     let mut score = vec![0.0f32; search_max + 1];
-    // A comb over every multiple of the candidate, not just the first few. Three terms cannot tell a
-    // beat from a dotted beat in a kick-on-1-and-3 pattern: both align at their own multiples early
-    // on, and they only diverge further out, where the dotted candidate keeps landing between hits.
-    // Weighted 1/k (later multiples are measured over less overlap) and normalised by the weight sum,
-    // so a short lag does not win merely by fitting more terms into the function.
+    // Material too short to show four beats at every tempo is judged by its first beats and a narrower prior.
+    let short = max_lag < 4 * lag_max;
+    let (prior_center, prior_octaves) = if short { (120.0, 0.9) } else { (config.prior_center_bpm, config.prior_octaves) };
+    // Music repeats after 2, 4 and 8 beats, a dotted or triplet candidate does not.
     for lag in lag_min..=search_max {
         let mut sum = 0.0f32;
         let mut weight_sum = 0.0f32;
         let mut multiple = 1usize;
-        while lag * multiple <= max_lag && multiple <= config.max_comb_multiple {
-            let weight = 1.0 / (multiple * multiple) as f32;
-            sum += weight * acf[lag * multiple];
+        while lag * multiple <= max_lag && multiple <= config.comb_weights.len() {
+            let weight = if short { 1.0 / (multiple * multiple) as f32 } else { config.comb_weights[multiple - 1] };
+            // the rounding of the lag grows with the multiple
+            let reach = if short || multiple == 1 { 0 } else { multiple / 2 };
+            let to = (lag * multiple + reach).min(max_lag);
+            let peak = acf[lag * multiple - reach..=to].iter().fold(f32::MIN, |max, value| max.max(*value));
+            sum += weight * peak;
             weight_sum += weight;
             multiple += 1;
         }
@@ -245,7 +248,7 @@ pub fn detect(mono: &[f32], sample_rate: f32, config: &TempoConfig) -> Option<Te
             continue;
         }
         score[lag] = sum / weight_sum
-            * tempo_prior(60.0 * odf_rate / lag as f64, config.prior_center_bpm, config.prior_octaves);
+            * tempo_prior(60.0 * odf_rate / lag as f64, prior_center, prior_octaves);
     }
     let mut best_lag = lag_min;
     for lag in lag_min..=search_max {
@@ -253,7 +256,8 @@ pub fn detect(mono: &[f32], sample_rate: f32, config: &TempoConfig) -> Option<Te
             best_lag = lag;
         }
     }
-    let correlation = acf[best_lag];
+    // kick and snare differ, so a loop may correlate better over two beats than over one
+    let correlation = acf[best_lag].max(if best_lag * 2 <= max_lag { acf[best_lag * 2] } else { 0.0 });
     if correlation < config.min_correlation {
         return None;
     }

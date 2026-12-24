@@ -1,0 +1,16 @@
+component
+  font-size: 0.625rem
+  font-weight: 600
+
+  > label
+    padding: 0 0.625rem
+
+  &:hover
+    background-color: rgba(white, 0.06)
+
+  &.disabled > label
+    animation: auto-button-busy 0.6s ease-in-out infinite alternate
+
+@keyframes auto-button-busy
+  to
+    opacity: 0.3

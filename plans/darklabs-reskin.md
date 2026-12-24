@@ -56,3 +56,11 @@ Exports of our chain from a 48 kHz file stay within about 0.6 dB of BandLab in l
 `npm run build`, then `npm run pages`. Upload `dist-pages`. The script writes the isolation headers, gzips the onnx runtime (Pages takes no file above 25 MiB) and asks search engines to stay out (`X-Robots-Tag`), remove that line for the launch.
 
 Automatic: `.github/workflows/cloudflare.yml` builds every push to `main` and puts the result on the `cloudflare` branch. Connect that branch in Cloudflare Pages without a build command. The branch holds one commit, never edit it.
+
+## Automatic BPM and key
+
+Two "Auto" buttons in the header, next to the tempo and the key (`ProjectAnalysis`). Muted tracks and regions are left out.
+
+- **BPM** is measured from every audio file in the project, the tempo most of the audio agrees on wins. Recordings keep their distance in seconds to the earliest one, so takes stay in sync with the beat. It refuses when tempo automation is active.
+- **Key** uses the pitch classes of the audio (`Chroma` in lib-dsp) plus the notes of all instruments except Playfield. Drums alone report no key.
+- The tempo detector (`crates/stretch/src/tempo.rs`) now weighs the repeats after 2, 4 and 8 beats. On 86 generated beats (72 to 186 bpm, five patterns) it went from 19 wrong results to none, 18 are read at half or double time. Loops too short for four slow beats use the previous weights.

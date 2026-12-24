@@ -1,0 +1,1 @@
+var p=[["kind","stepKinds"],["velocity","stepVelocities"],["gate","stepGates"],["transpose","stepTransposes"],["octave","stepOctaves"],["chance","stepChances"],["ratchet","stepRatchets"]],i=(t,e)=>t.bind(e,{steps:Array.from({length:64},(a,s)=>Object.fromEntries(p.map(([n,o])=>[n,t.field(t.box,`${o}.${s}`)])))});export{i as default};

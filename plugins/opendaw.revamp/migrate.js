@@ -1,0 +1,1 @@
+import{clamp as i}from"@opendaw/lib-std";var m=(r,e)=>{e.name==="RevampDeviceBox"&&["lowPass.order","highPass.order"].forEach(a=>{let o=r.field(e,a),t=o.getValue();typeof t=="number"&&o.setValue(i(t,0,3))})};export{m as default};

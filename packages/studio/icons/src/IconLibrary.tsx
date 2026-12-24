@@ -1084,6 +1084,54 @@ export const IconLibrary = () => (
             <symbol id={IconSymbol.toName(IconSymbol.Bell)} viewBox="0 0 24 24" fill="currentColor">
                 <path d="M20 17H22V19H2V17H4V10C4 5.58172 7.58172 2 12 2C16.4183 2 20 5.58172 20 10V17ZM9 21H15V23H9V21Z"/>
             </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.Darklabs)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 2.5h6M10 2.5v6.2L4.2 18.4A2.1 2.1 0 0 0 6 21.5h12a2.1 2.1 0 0 0 1.8-3.1L14 8.7v-6.2M8.5 17.5v-1.5M12 17.5v-4.5M15.5 17.5v-2.5"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.SkipBack)} viewBox="0 0 24 24"
+                    fill="currentColor">
+                <path d="M5 4h2.5v16H5zM20 4v16L8.5 12z"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.ZoomIn)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10.5" cy="10.5" r="6.5"/>
+                <path d="M20.5 20.5l-5-5M10.5 8v5M8 10.5h5"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.ZoomOut)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10.5" cy="10.5" r="6.5"/>
+                <path d="M20.5 20.5l-5-5M8 10.5h5"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.Cross)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 6l12 12M18 6L6 18"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.Lyrics)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 20c2-7 7-13 16-16c0 7-4 12-12 12M4 20l7-8"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.Hamburger)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 6h16M4 12h16M4 18h16"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.ChevronDown)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9l6 6l6-6"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.ChevronLeft)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 6l-6 6l6 6"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.ChevronRight)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 6l6 6l-6 6"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.DropMusic)} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 18V7l10-2v11M4 3v6M1 6h6"/>
+                <circle cx="7.5" cy="18" r="2.5"/>
+                <circle cx="17.5" cy="16" r="2.5"/>
+            </symbol>
         </defs>
     </symbol>
 )

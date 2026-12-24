@@ -1,6 +1,6 @@
 import {NestedLabels} from "@/ui/PreferencePanel"
 import {
-    FpsOptions, OverlappingRegionsBehaviourOptions, RegionStyleOptions, StudioSettings, WclapZoomOptions
+    OverlappingRegionsBehaviourOptions, RegionStyleOptions, StudioSettings, WclapZoomOptions
 } from "@opendaw/studio-core"
 import {EngineSettings} from "@opendaw/studio-adapters"
 import {ColorSchemes} from "@opendaw/studio-enums"
@@ -52,11 +52,8 @@ export namespace PreferencesPageLabels {
         "time-display": {
             label: "Time Display",
             fields: {
-                musical: "Show musical time",
-                absolute: "Show absolute time",
-                details: "Show details",
-                "count-bars-from-zero": "Count bars from zero",
-                fps: "Frame rate"
+                absolute: "Show time instead of bars",
+                "count-bars-from-zero": "Count bars from zero"
             }
         },
         "engine": {
@@ -115,9 +112,6 @@ export namespace PreferencesPageLabels {
             "audio": RegionColorOptions,
             "notes": RegionColorOptions,
             "automation": RegionColorOptions
-        },
-        "time-display": {
-            fps: FpsOptions.map(value => ({value, label: `${value}`}))
         },
         "timeline": {
             "region-style": RegionStyleOptions.map(value => ({value, label: value === "classic" ? "Classic" : "Modern"}))

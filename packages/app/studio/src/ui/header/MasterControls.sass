@@ -1,0 +1,38 @@
+component
+  display: flex
+  align-items: center
+  justify-content: flex-end
+  column-gap: 0.75rem
+
+  .no-project &
+    visibility: hidden
+
+  .mastering-label
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    min-width: 4.5rem
+    font-size: 0.6875rem
+    line-height: 1.25
+
+    > span
+      font-weight: 500
+      color: var(--color-shadow)
+
+  > .volume
+    display: flex
+    align-items: center
+    column-gap: 0.25rem
+
+    > .slider
+      width: 5rem
+      --thumb: 1rem
+
+    > output
+      width: 3.75rem
+      font-size: 0.6875rem
+      text-align: right
+      white-space: nowrap
+
+      &.clipping
+        color: var(--color-red)

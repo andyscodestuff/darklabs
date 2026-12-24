@@ -6,7 +6,7 @@ export class FontLoader {
     @Lazy
     static async load() {
         return Promise.allSettled([
-            loadFont(Fonts.Rubik), loadFont(Fonts.RubikBold)
+            loadFont(Fonts.Regular), loadFont(Fonts.SemiBold), loadFont(Fonts.Bold)
         ])
     }
 }

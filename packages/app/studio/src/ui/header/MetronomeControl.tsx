@@ -1,5 +1,5 @@
-import {isAbsent, Lifecycle, StringMapping, ValueMapping} from "@opendaw/lib-std"
-import {createElement} from "@opendaw/lib-jsx"
+import {Arrays, isAbsent, Lifecycle, StringMapping, ValueMapping} from "@opendaw/lib-std"
+import {createElement, Frag} from "@opendaw/lib-jsx"
 import {AudioData} from "@opendaw/lib-dsp"
 import {ContextMenu, FilePickerAcceptTypes, MenuItem} from "@opendaw/studio-core"
 import {EnginePreferences, EngineSettings} from "@opendaw/studio-adapters"
@@ -7,7 +7,9 @@ import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {ShortcutTooltip} from "@/ui/shortcuts/ShortcutTooltip"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {Icon} from "@/ui/components/Icon"
+import {MenuButton} from "@/ui/components/MenuButton"
 import {Checkbox} from "@opendaw/plugin-ui"
+import {EditWrapper} from "@/ui/wrapper/EditWrapper"
 import {Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {StudioService} from "@/service/StudioService"
@@ -36,55 +38,79 @@ export const MetronomeControl = ({lifecycle, service, preferences}: Construct) =
         }
         service.engine.loadClickSound(index, data)
     }
+    const shuffleItem = (): ReadonlyArray<MenuItem> => service.optProject.mapOr(({editing, rootBoxAdapter}) =>
+        rootBoxAdapter.groove.amount.mapOr(amount => [MenuItem.inputValue({
+            name: "Shuffle",
+            icon: IconSymbol.Zeitgeist,
+            color: Colors.orange,
+            model: EditWrapper.forAutomatableParameter(editing, amount),
+            valueMapping: amount.valueMapping,
+            stringMapping: amount.stringMapping,
+            minValueWidth: "2.5em",
+            separatorBefore: true
+        })], Arrays.empty<MenuItem>()), Arrays.empty<MenuItem>())
+    const createItems = (): ReadonlyArray<MenuItem> => [
+        MenuItem.inputValue({
+            name: "Volume",
+            icon: IconSymbol.Metronome,
+            color: Colors.orange,
+            model: gainModel,
+            valueMapping: ValueMapping.linear(-48, 0),
+            stringMapping: StringMapping.decible,
+            minValueWidth: "2.5em"
+        }),
+        MenuItem.default({
+            label: "Enabled",
+            checked: metronome.enabled,
+            shortcut: GlobalShortcuts["toggle-metronome"].shortcut.format()
+        }).setTriggerProcedure(() => metronome.enabled = !metronome.enabled),
+        MenuItem.default({
+            label: "Monophonic",
+            checked: metronome.monophonic
+        }).setTriggerProcedure(() => metronome.monophonic = !metronome.monophonic),
+        MenuItem.default({label: "Beat Divider"})
+            .setRuntimeChildrenProcedure(parent =>
+                parent.addMenuItem(...EngineSettings.BeatSubDivisionOptions
+                    .map(division => MenuItem.default({
+                        label: String(division),
+                        checked: metronome.beatSubDivision === division
+                    }).setTriggerProcedure(() => metronome.beatSubDivision = division)))),
+        MenuItem.default({label: "Set Count-In (Bars)"})
+            .setRuntimeChildrenProcedure(parent =>
+                parent.addMenuItem(...EngineSettings.RecordingCountInBars
+                    .map(count => MenuItem.default({
+                        label: String(count),
+                        checked: count === recording.countInBars
+                    }).setTriggerProcedure(() => recording.countInBars = count)))),
+        MenuItem.default({label: "Browse click sound for"})
+            .setRuntimeChildrenProcedure(parent => parent.addMenuItem(
+                MenuItem.default({label: "Numerator..."})
+                    .setTriggerProcedure(() => loadClickSound(0)),
+                MenuItem.default({label: "Denominator..."})
+                    .setTriggerProcedure(() => loadClickSound(1))
+            )),
+        ...shuffleItem()
+    ]
     return (
-        <Checkbox lifecycle={lifecycle}
-                  onInit={element => lifecycle.own(ContextMenu.subscribe(element, collector => collector.addItems(
-                      MenuItem.inputValue({
-                          name: "Volume",
-                          icon: IconSymbol.Metronome,
-                          color: Colors.orange,
-                          model: gainModel,
-                          valueMapping: ValueMapping.linear(-48, 0),
-                          stringMapping: StringMapping.decible,
-                          minValueWidth: "2.5em"
-                      }),
-                      MenuItem.default({
-                          label: "Enabled",
-                          checked: metronome.enabled,
-                          shortcut: GlobalShortcuts["toggle-metronome"].shortcut.format()
-                      }).setTriggerProcedure(() => metronome.enabled = !metronome.enabled),
-                      MenuItem.default({
-                          label: "Monophonic",
-                          checked: metronome.monophonic
-                      }).setTriggerProcedure(() => metronome.monophonic = !metronome.monophonic),
-                      MenuItem.default({label: "Beat Divider"})
-                          .setRuntimeChildrenProcedure(parent =>
-                              parent.addMenuItem(...EngineSettings.BeatSubDivisionOptions
-                                  .map(division => MenuItem.default({
-                                      label: String(division),
-                                      checked: metronome.beatSubDivision === division
-                                  }).setTriggerProcedure(() => metronome.beatSubDivision = division)))),
-                      MenuItem.default({label: "Set Count-In (Bars)"})
-                          .setRuntimeChildrenProcedure(parent =>
-                              parent.addMenuItem(...EngineSettings.RecordingCountInBars
-                                  .map(count => MenuItem.default({
-                                      label: String(count),
-                                      checked: count === recording.countInBars
-                                  }).setTriggerProcedure(() => recording.countInBars = count)))),
-                      MenuItem.default({label: "Browse click sound for"})
-                          .setRuntimeChildrenProcedure(parent => parent.addMenuItem(
-                              MenuItem.default({label: "Numerator..."})
-                                  .setTriggerProcedure(() => loadClickSound(0)),
-                              MenuItem.default({label: "Denominator..."})
-                                  .setTriggerProcedure(() => loadClickSound(1))
-                          ))
-                  )))}
-                  model={preferences.createMutableObservableValue("metronome", "enabled")}
-                  appearance={{
-                      activeColor: Colors.orange,
-                      tooltip: ShortcutTooltip.create("Metronome", GlobalShortcuts["toggle-metronome"].shortcut)
-                  }}>
-            <Icon symbol={IconSymbol.Metronome}/>
-        </Checkbox>
+        <Frag>
+            <Checkbox lifecycle={lifecycle}
+                      className="metronome"
+                      onInit={element => lifecycle.own(ContextMenu.subscribe(element, collector =>
+                          collector.addItems(...createItems())))}
+                      model={preferences.createMutableObservableValue("metronome", "enabled")}
+                      appearance={{
+                          color: Colors.bright,
+                          activeColor: Colors.orange,
+                          cursor: "pointer",
+                          tooltip: ShortcutTooltip.create("Metronome", GlobalShortcuts["toggle-metronome"].shortcut)
+                      }}>
+                <Icon symbol={IconSymbol.Metronome}/>
+            </Checkbox>
+            <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent => parent.addMenuItem(...createItems()))}
+                        appearance={{color: Colors.bright, tooltip: "Metronome settings"}}
+                        className="dropdown">
+                <Icon symbol={IconSymbol.ChevronDown}/>
+            </MenuButton>
+        </Frag>
     )
 }

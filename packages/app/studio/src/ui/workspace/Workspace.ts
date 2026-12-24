@@ -31,6 +31,7 @@ export namespace Workspace {
         minimized?: true
         notMinimizable?: true
         notPopoutable?: true
+        chromeless?: true
         type: "panel"
         name: string
         icon: IconSymbol

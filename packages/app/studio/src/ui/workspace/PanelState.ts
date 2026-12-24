@@ -13,6 +13,7 @@ export class PanelState {
     readonly #constrains: Workspace.LayoutConstrains
     readonly #minimizable: boolean
     readonly #popoutable: boolean
+    readonly #chromeless: boolean
 
     #minimized: boolean
 
@@ -23,6 +24,7 @@ export class PanelState {
         this.#constrains = config.constrains
         this.#minimizable = config.notMinimizable !== true
         this.#popoutable = config.notPopoutable !== true
+        this.#chromeless = config.chromeless === true
         this.#minimized = config.minimized ?? false
     }
 
@@ -34,4 +36,5 @@ export class PanelState {
     set isMinimized(value: boolean) {this.#minimized = value && this.#minimizable}
     get minimizable(): boolean {return this.#minimizable}
     get popoutable(): boolean {return this.#popoutable}
+    get chromeless(): boolean {return this.#chromeless}
 }

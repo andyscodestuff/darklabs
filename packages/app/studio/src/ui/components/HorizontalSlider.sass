@@ -1,0 +1,32 @@
+component
+  position: relative
+  height: 1rem
+  cursor: pointer
+  --value: 0
+  --thumb: 0.5rem
+
+  &::before, &::after
+    content: ""
+    position: absolute
+    top: calc(50% - 1px)
+    left: 0
+    height: 2px
+    border-radius: 1px
+
+  &::before
+    width: 100%
+    background-color: var(--color-black)
+
+  &::after
+    width: calc(var(--value) * 100%)
+    background-color: var(--slider-color, var(--color-shadow))
+
+  > .thumb
+    position: absolute
+    z-index: 1
+    top: calc(50% - var(--thumb) / 2)
+    left: calc(var(--value) * (100% - var(--thumb)))
+    width: var(--thumb)
+    height: var(--thumb)
+    border-radius: 50%
+    background-color: var(--color-bright)

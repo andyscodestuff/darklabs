@@ -2,7 +2,6 @@ import * as z from "zod"
 import {ColorSchemes, DefaultColorScheme} from "@opendaw/studio-enums"
 import {ColorCodes, TrackType} from "@opendaw/studio-adapters"
 
-export const FpsOptions = [24, 25, 29.97, 30] as const
 export const OverlappingRegionsBehaviourOptions = ["clip", "push-existing", "keep-existing"] as const
 export const WclapZoomOptions = [50, 75, 100, 125] as const
 export const RegionStyleOptions = ["classic", "modern"] as const
@@ -23,11 +22,11 @@ export const StudioSettingsSchema = z.object({
         "offer-studio-tour": z.boolean()
     }).default({
         "visible-help-hints": true,
-        "enable-history-buttons": navigator.maxTouchPoints > 0,
+        "enable-history-buttons": true,
         "base-frequency": false,
         "toasts": true,
         "show-output-track": false,
-        "offer-studio-tour": true
+        "offer-studio-tour": false
     }),
     "timeline": z.object({
         "markers": z.boolean(),
@@ -44,7 +43,7 @@ export const StudioSettingsSchema = z.object({
         "signature": false,
         "key": false,
         "chords": false,
-        "clips": true,
+        "clips": false,
         "follow-cursor": false,
         "region-style": "classic"
     }),
@@ -65,12 +64,9 @@ export const StudioSettingsSchema = z.object({
         "clamp-to-60fps": true
     }),
     "time-display": z.object({
-        "musical": z.boolean(),
         "absolute": z.boolean(),
-        "details": z.boolean(),
-        "count-bars-from-zero": z.boolean(),
-        "fps": z.union(FpsOptions.map(value => z.literal(value)))
-    }).default({musical: true, absolute: false, details: false, "count-bars-from-zero": false, fps: 25}),
+        "count-bars-from-zero": z.boolean()
+    }).default({absolute: true, "count-bars-from-zero": false}),
     "engine": z.object({
         "note-audition-while-editing": z.boolean(),
         "auto-create-output-maximizer": z.boolean(),

@@ -7,6 +7,7 @@ import {DefaultObservableValue, Lifecycle, Option, Terminator} from "@opendaw/li
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Surface} from "@/ui/surface/Surface"
 import {CountIn} from "@/ui/header/CountIn"
+import {TimeDisplay} from "@/ui/header/TimeDisplay"
 import {Html} from "@opendaw/lib-dom"
 import {ContextMenu, MenuItem, ProjectProfile} from "@opendaw/studio-core"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
@@ -25,8 +26,9 @@ export const TransportGroup = ({lifecycle, service}: Construct) => {
     const loop = new DefaultObservableValue(false)
     const recordButton: HTMLElement = (
         <Button lifecycle={lifecycle}
+                className="record"
                 appearance={{
-                    color: Colors.shadow,
+                    color: Colors.red,
                     activeColor: Colors.red,
                     tooltip: ShortcutTooltip.create("Start Recording", GlobalShortcuts["start-recording"].shortcut)
                 }}
@@ -43,7 +45,7 @@ export const TransportGroup = ({lifecycle, service}: Construct) => {
     const playButton: HTMLElement = (
         <Button lifecycle={lifecycle}
                 appearance={{
-                    color: Colors.shadow,
+                    color: Colors.bright,
                     activeColor: Colors.green,
                     tooltip: ShortcutTooltip.create("Play", GlobalShortcuts["toggle-playback"].shortcut)
                 }}
@@ -63,11 +65,11 @@ export const TransportGroup = ({lifecycle, service}: Construct) => {
         <Button lifecycle={lifecycle}
                 onClick={() => {engine.stop(true)}}
                 appearance={{
-                    color: Colors.shadow,
+                    color: Colors.bright,
                     activeColor: Colors.bright,
-                    tooltip: ShortcutTooltip.create("Stop", GlobalShortcuts["stop-playback"].shortcut)
+                    tooltip: ShortcutTooltip.create("Back to start", GlobalShortcuts["stop-playback"].shortcut)
                 }}>
-            <Icon symbol={IconSymbol.Stop}/>
+            <Icon symbol={IconSymbol.SkipBack}/>
         </Button>
     )
     lifecycle.ownAll(
@@ -112,19 +114,20 @@ export const TransportGroup = ({lifecycle, service}: Construct) => {
         })
     )
     return (
-        <div className={className}>
-            {recordButton}
+        <div className={Html.buildClassList(className, "pill group")}>
             {playButton}
             {stopButton}
+            {recordButton}
             <Checkbox lifecycle={lifecycle}
                       model={loop}
                       appearance={{
-                          color: Colors.shadow,
-                          activeColor: Colors.white,
+                          color: Colors.bright,
+                          activeColor: Colors.red,
                           tooltip: ShortcutTooltip.create("Loop", GlobalShortcuts["toggle-loop"].shortcut)
                       }}>
                 <Icon symbol={IconSymbol.Loop}/>
             </Checkbox>
+            <TimeDisplay lifecycle={lifecycle} service={service}/>
         </div>
     )
 }

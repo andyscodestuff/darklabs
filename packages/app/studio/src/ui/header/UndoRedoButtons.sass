@@ -1,10 +1,11 @@
 component
-  display: flex
-  column-gap: 0.5rem
-  color: var(--color-dark)
+  color: var(--color-bright)
 
   > svg
-    opacity: 0.4
+    width: 2.25rem
+    height: auto
+    padding: 0 0.625rem
+    opacity: 0.35
     pointer-events: bounding-box
 
     &.enabled
@@ -12,4 +13,4 @@ component
       cursor: pointer
 
       &:active
-        color: var(--color-bright)
+        color: var(--color-shadow)

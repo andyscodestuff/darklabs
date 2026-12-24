@@ -15,7 +15,7 @@ type Construct = {
 
 export const MeterControl = ({lifecycle, service}: Construct) => {
     const {projectProfileService, timeline: {primaryVisibility: {signature: signatureVisible}}} = service
-    const unitString = lifecycle.own(new DefaultObservableValue("4/4"))
+    const unitString = lifecycle.own(new DefaultObservableValue("4 / 4"))
     const projectActiveLifeTime = lifecycle.own(new Terminator())
     return (
         <DblClckTextInput numeric resolversFactory={() => {
@@ -35,7 +35,7 @@ export const MeterControl = ({lifecycle, service}: Construct) => {
             some: ({project: {timelineBox: {signature: {nominator, denominator}}}}) =>
                 ({unit: "", value: `${nominator.getValue()}/${denominator.getValue()}`})
         })}>
-            <UnitDisplay lifecycle={lifecycle} name="meter" value={unitString} numChars={3} onInit={element => {
+            <UnitDisplay lifecycle={lifecycle} name="" value={unitString} numChars={3} onInit={element => {
                 lifecycle.own(projectProfileService.catchupAndSubscribe(optProfile => {
                     projectActiveLifeTime.terminate()
                     if (optProfile.isEmpty()) {return}
@@ -46,7 +46,7 @@ export const MeterControl = ({lifecycle, service}: Construct) => {
                         const [nominator, denominator] = signatureTrack.enabled
                             ? signatureTrack.signatureAt(engine.position.getValue())
                             : timelineBoxAdapter.signature
-                        unitString.setValue(`${nominator}/${denominator}`)
+                        unitString.setValue(`${nominator} / ${denominator}`)
                         element.classList.toggle("automated", signatureTrack.enabled && signatureTrack.nonEmpty())
                     }
                     updateSignatureLabel()

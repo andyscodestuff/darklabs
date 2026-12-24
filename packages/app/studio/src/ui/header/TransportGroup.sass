@@ -1,18 +1,22 @@
 component
-  display: flex
-
-  *
-    stroke: currentColor
-    stroke-width: 2px
-    stroke-opacity: 0.1
+  svg
+    width: 1.125rem
+    height: 1.125rem
 
   .no-project &
-    opacity: 0.6
-    pointer-events: none
+    visibility: hidden
 
-    *
-      pointer-events: none
+  > [data-class]
+    width: 2.75rem
+
+  > .record
+    &.active svg
+      animation: blink 1s ease-in-out infinite
 
   > .locked
     opacity: 0.3
     pointer-events: none
+
+@keyframes blink
+  50%
+    opacity: 0.4

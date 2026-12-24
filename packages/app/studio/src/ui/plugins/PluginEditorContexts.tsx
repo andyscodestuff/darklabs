@@ -422,7 +422,7 @@ export namespace PluginEditorContexts {
                     return context
                 }
             },
-            theme: DefaultTheme.of(Fonts.Rubik["font-family"]),
+            theme: DefaultTheme.of(Fonts.Regular["font-family"]),
             edit: (procedure, mark) => {editing.modify(procedure, mark)},
             mark: () => editing.mark(),
             revert: () => editing.revertPending(),

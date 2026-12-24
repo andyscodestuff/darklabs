@@ -8,6 +8,13 @@ component
   flex: 0 0 0
   border-radius: 1px
 
+  &.chromeless
+    > header, &.closed
+      display: none
+
+    > div > *
+      border: none
+
   &.horizontal.closed
     > header
       min-width: 1.5em

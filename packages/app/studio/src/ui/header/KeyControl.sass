@@ -1,11 +1,7 @@
 component
-  &.listening > div:nth-child(2)
+  &.listening > div:first-child
     color: var(--color-orange)
 
-  > div:first-child:nth-child(1)::after
+  > div:first-child::after
     content: attr(data-scale)
-    position: static
-    visibility: visible
-    margin-left: 1px
-    font-size: 9px
-    line-height: 0
+    margin-left: 0.25rem

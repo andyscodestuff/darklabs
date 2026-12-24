@@ -8,7 +8,7 @@ export namespace FontBytes {
     const cache: { bytes: Nullable<Promise<ReadonlyArray<Entry>>> } = {bytes: null}
 
     export const load = (): Promise<ReadonlyArray<Entry>> => cache.bytes ??= Promise.all(
-        [Fonts.Rubik, Fonts.RubikBold].map(font => fetch(String(font.src))
+        [Fonts.Regular, Fonts.Bold].map(font => fetch(String(font.src))
             .then(response => response.arrayBuffer())
             .then(bytes => ({weight: Number(font["font-weight"]), bytes}))))
 }

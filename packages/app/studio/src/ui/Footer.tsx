@@ -1,23 +1,26 @@
 import css from "./Footer.sass?inline"
 import {createElement, Frag, LocalLink, replaceChildren, RouteLocation} from "@opendaw/lib-jsx"
-import {isDefined, isNotNull, isNull, Lifecycle, Nullable, Option, RuntimeNotifier, Terminator, TimeSpan} from "@opendaw/lib-std"
+import {isNotNull, isNull, Lifecycle, Nullable, Objects, Option, RuntimeNotifier, Terminator, TimeSpan} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityStatus} from "@/community/CommunityStatus"
 import {PublishProject} from "@/community/PublishProject"
 import {MenuToggle} from "@/ui/components/MenuToggle"
 import {Icon} from "@/ui/components/Icon"
-import {Surface} from "@/ui/surface/Surface"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 import {Runtime} from "@opendaw/lib-runtime"
 import {FooterLabel} from "@/service/FooterLabel"
-import {MenuItem, ProjectMeta, StudioPreferences} from "@opendaw/studio-core"
+import {MenuItem, StudioPreferences} from "@opendaw/studio-core"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AudioData} from "@opendaw/lib-dsp"
 import {FooterItem} from "@/ui/FooterItem"
-import {EngineAddresses} from "@opendaw/studio-adapters"
 import {LatencyWarning} from "@/ui/LatencyWarning"
 import {StorageUsage} from "@/storage/StorageUsage"
+import {PanelTabs, panelTab} from "@/ui/workspace/PanelTabs"
+import {PanelType} from "@/ui/workspace/PanelType"
+import {Button} from "@opendaw/plugin-ui"
+import {ShortcutSheet} from "@/ui/components/ShortcutSheet"
+import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 
 const className = Html.adoptStyleSheet(css, "footer")
 
@@ -73,9 +76,20 @@ const publishOpenProject = async (service: StudioService): Promise<void> => {
 }
 
 export const Footer = ({lifecycle, service}: Construct) => {
-    const {audioContext, buildInfo, engine, projectProfileService} = service
+    const {audioContext, buildInfo, engine, layout: {screen}} = service
     return (
         <footer className={className}>
+            <PanelTabs lifecycle={lifecycle} service={service} tabs={[
+                panelTab(service, "Effects", IconSymbol.Effects, PanelType.DevicePanel),
+                panelTab(service, "Editor", IconSymbol.Pencil, PanelType.ContentEditor),
+                {
+                    label: "Mixer", icon: IconSymbol.Mixing,
+                    isActive: () => screen.getValue() === "mixer",
+                    isAvailable: () => service.hasProfile,
+                    onClick: () => service.switchScreen(screen.getValue() === "mixer" ? "default" : "mixer")
+                }
+            ]}/>
+            <div className="status">
             <FooterItem title="Community" className="community" onInit={({component, value}) => {
                 const name: HTMLElement = <span/>
                 const bell: SVGSVGElement = <Icon symbol={IconSymbol.Bell} className="bell hidden"/>
@@ -104,40 +118,13 @@ export const Footer = ({lifecycle, service}: Construct) => {
                             MenuItem.default({label: "Disconnect studio", separatorBefore: true})
                                 .setTriggerProcedure(() => void disconnectCommunity())))), {vertical: "up"}))
             }}/>
-            <FooterItem title="Online" onInit={({value}) => {
-                const updateOnline = () => value.textContent = navigator.onLine ? "Yes" : "No"
+            <FooterItem title="Offline" onInit={({component}) => {
+                const updateOnline = () => component.classList.toggle("hidden", navigator.onLine)
                 lifecycle.ownAll(
                     Events.subscribe(window, "online", updateOnline),
                     Events.subscribe(window, "offline", updateOnline))
                 updateOnline()
             }}/>
-            <FooterItem className="name" title="Project"
-                        onInit={({component, value}) => {
-                            const profileLifecycle = lifecycle.own(new Terminator())
-                            lifecycle.ownAll(
-                                Events.subscribeDblDwn(component, event => {
-                                    const optProfile = projectProfileService.getValue()
-                                    if (optProfile.isEmpty()) {return}
-                                    const profile = optProfile.unwrap()
-                                    const name = profile.meta.name
-                                    if (isDefined(name)) {
-                                        Surface.get(component).requestFloatingTextInput(event, name)
-                                            .then(name => profile.updateMetaData("name", name))
-                                    }
-                                }),
-                                projectProfileService.catchupAndSubscribe(optProfile => {
-                                    profileLifecycle.terminate()
-                                    if (optProfile.nonEmpty()) {
-                                        const profile = optProfile.unwrap()
-                                        const observer = (meta: ProjectMeta) => value.textContent = meta.name
-                                        profileLifecycle.own(profile.subscribeMetaData(observer))
-                                        observer(profile.meta)
-                                    } else {
-                                        value.textContent = "⏏︎"
-                                    }
-                                }))
-                        }}/>
-            <FooterItem title="SampleRate">{`${audioContext.sampleRate / 1000}k`}</FooterItem>
             <FooterItem title="Output" minWidth="6ch"
                         onInit={({component, value}) => {
                             const threshold = () =>
@@ -188,23 +175,6 @@ export const Footer = ({lifecycle, service}: Construct) => {
                                     : percent > 75 ? Colors.orange.toString() : ""
                             }))
                         }}>0%</FooterItem>
-            <FooterItem title="Memory" minWidth="7ch"
-                        onInit={({value}) => {
-                            const runtime = lifecycle.own(new Terminator())
-                            const megabytes = (bytes: number) => (bytes / (1024 * 1024)).toFixed(0)
-                            lifecycle.own(projectProfileService.catchupAndSubscribe(optProfile => {
-                                runtime.terminate()
-                                if (optProfile.isEmpty()) {
-                                    value.textContent = "N/A"
-                                    return
-                                }
-                                const {project} = optProfile.unwrap()
-                                runtime.own(project.liveStreamReceiver
-                                    .subscribeFloats(EngineAddresses.HEAP, values =>
-                                        value.textContent =
-                                            `${megabytes(values[0])}/${megabytes(values[2])}M`))
-                            }))
-                        }}>N/A</FooterItem>
             <FooterItem title="Storage" minWidth="11ch" className="clickable"
                         onInit={({component, value}) => {
                             const render = () => {
@@ -231,7 +201,7 @@ export const Footer = ({lifecycle, service}: Construct) => {
                                     if (document.visibilityState === "visible") {StorageUsage.refresh().finally()}
                                 }, 60_000),
                                 Events.subscribe(component, "click", () => RouteLocation.get().navigateTo("/storage")))
-                            component.title = "Browser storage used by openDAW, click to clean up"
+                            component.title = "Browser storage used by Darklabs, click to clean up"
                             StorageUsage.refresh().finally()
                         }}>N/A</FooterItem>
             <FooterItem title="FPS"
@@ -308,10 +278,20 @@ export const Footer = ({lifecycle, service}: Construct) => {
                          terminate: () => {if (item.isConnected) {item.remove()}}
                      } satisfies FooterLabel
                  })}/>
-            <div style={{flex: "1"}}/>
-            <div style={{color: Colors.cream.toString()}}>
+            </div>
+            <div className="legal">
                 <LocalLink href="/privacy">Privacy</LocalLink> · <LocalLink href="/imprint">Imprint</LocalLink>
             </div>
+            <PanelTabs lifecycle={lifecycle} service={service} tabs={[
+                panelTab(service, "Lyrics/Notes", IconSymbol.Lyrics, PanelType.Notepad),
+                panelTab(service, "Sounds", IconSymbol.Waveform, PanelType.BrowserPanel)
+            ]}/>
+            <Button lifecycle={lifecycle} className="pill shortcuts" appearance={{cursor: "pointer"}}
+                    onClick={() => ShortcutSheet.open(Object.fromEntries(
+                        Objects.entries(StudioShortcutManager.contexts())
+                            .map(([key, {workingDefinition}]) => [key, workingDefinition])))}>
+                <span>⌘ Shortcuts</span>
+            </Button>
         </footer>
     )
 }

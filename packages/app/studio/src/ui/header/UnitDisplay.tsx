@@ -15,7 +15,10 @@ type Construct = {
 
 export const UnitDisplay = ({lifecycle, name, value, numChars, onInit}: Construct) => {
     return (
-        <div className={className} style={{flex: `0 0 ${numChars ?? 2}ch`}} onInit={onInit}>
+        <div className={className} onInit={element => {
+            element.style.setProperty("--chars", `${numChars ?? 2}ch`)
+            onInit?.(element)
+        }}>
             <div onInit={
                 element => lifecycle.own(value.catchupAndSubscribe(owner => element.textContent = owner.getValue()))
             }/>

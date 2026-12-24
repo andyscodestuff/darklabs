@@ -1,6 +1,6 @@
 import {PanelContentFactory} from "@/ui/workspace/PanelContents.tsx"
 import {DomElement, JsxValue, replaceChildren} from "@opendaw/lib-jsx"
-import {assert, isDefined, Option, Terminable, Terminator, UUID} from "@opendaw/lib-std"
+import {assert, Exec, isDefined, Option, Terminable, Terminator, UUID} from "@opendaw/lib-std"
 import {PanelType} from "@/ui/workspace/PanelType.ts"
 import {PanelState} from "@/ui/workspace/PanelState.ts"
 import {Surface} from "../surface/Surface"
@@ -36,6 +36,7 @@ const PanelAnchors: Partial<Record<PanelType, ReadonlyArray<TourAnchor>>> = {
 export class PanelContent {
     readonly #factory: PanelContentFactory
     readonly #panelType: PanelType
+    readonly #onChange: Exec
 
     readonly #terminator: Terminator
     readonly #id: string
@@ -44,9 +45,12 @@ export class PanelContent {
     #popoutBuilt: boolean = false
     #opening: boolean = false
 
-    constructor(factory: PanelContentFactory, panelType: PanelType) {
+    constructor(factory: PanelContentFactory,
+                panelType: PanelType,
+                onChange: Exec) {
         this.#factory = factory
         this.#panelType = panelType
+        this.#onChange = onChange
 
         this.#terminator = new Terminator()
         this.#id = UUID.toString(UUID.generate())
@@ -65,6 +69,7 @@ export class PanelContent {
             replaceChildren(container, this.#createContent())
             listener.onEmbed()
         }
+        this.#onChange()
         return {
             togglePopout: this.togglePopout.bind(this),
             toggleMinimize: this.toggleMinimize.bind(this),
@@ -120,6 +125,7 @@ export class PanelContent {
                         replaceChildren(surface.ground, this.#createContent())
                         this.#popoutBuilt = true
                         listener.onPopout()
+                        this.#onChange()
                         surface.own({
                             terminate: () => {
                                 this.#terminator.terminate()
@@ -154,6 +160,7 @@ export class PanelContent {
             panelState.isMinimized = true
             listener.onMinimized()
         }
+        this.#onChange()
     }
 
     #onPlaceholderLeaves(): void {
@@ -178,6 +185,7 @@ export class PanelContent {
             panelState.isMinimized = false
             listener.onEmbed()
         }
+        this.#onChange()
     }
 
     #restorePopout(): void {

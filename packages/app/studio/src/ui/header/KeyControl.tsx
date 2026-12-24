@@ -3,11 +3,13 @@ import {Arrays, byte, DefaultObservableValue, int, isDefined, Lifecycle, Nullabl
 import {createElement} from "@opendaw/lib-jsx"
 import {ChordDetection, Harmony, MidiKeys} from "@opendaw/lib-dsp"
 import {MidiData} from "@opendaw/lib-midi"
-import {ContextMenu, MenuItem, MidiDevices} from "@opendaw/studio-core"
+import {MenuItem, MidiDevices} from "@opendaw/studio-core"
 import {UnitDisplay} from "@/ui/header/UnitDisplay"
 import {StudioService} from "@/service/StudioService"
+import {MenuToggle} from "@/ui/components/MenuToggle"
 import {Events, Html} from "@opendaw/lib-dom"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "KeyControl")
 
@@ -31,7 +33,7 @@ export const KeyControl = ({lifecycle, service}: Construct) => {
     const unitString = lifecycle.own(new DefaultObservableValue("C"))
     const projectActiveLifeTime = lifecycle.own(new Terminator())
     return (
-        <UnitDisplay lifecycle={lifecycle} name="key" value={unitString} numChars={4} onInit={element => {
+        <UnitDisplay lifecycle={lifecycle} name="" value={unitString} numChars={5} onInit={element => {
             element.classList.add(className)
             lifecycle.own(projectProfileService.catchupAndSubscribe(optProfile => {
                 projectActiveLifeTime.terminate()
@@ -48,7 +50,7 @@ export const KeyControl = ({lifecycle, service}: Construct) => {
                     const key = keyTrack.keyAt(engine.position.getValue())
                     unitString.setValue(MidiKeys.Names.English[key.root])
                     element.firstElementChild?.setAttribute("data-scale", Harmony.scaleAbbreviation(key.bits))
-                    element.title = `${Harmony.keyName(key)}. Click to listen: a played chord sets the project key`
+                    element.title = `${Harmony.keyName(key)}`
                     element.classList.toggle("automated", keyTrack.enabled && !keyTrack.events.isEmpty())
                 }
                 updateKeyLabel()
@@ -68,28 +70,28 @@ export const KeyControl = ({lifecycle, service}: Construct) => {
                     },
                     noteOff: (pitch: byte) => {held.delete(pitch)}
                 })
+                const toggleListening = () => {
+                    held.clear()
+                    if (listening.nonEmpty()) {
+                        listening.terminate()
+                        element.classList.remove("listening")
+                        return
+                    }
+                    element.classList.add("listening")
+                    MidiDevices.available().setValue(true)
+                    listening.ownAll(
+                        MidiDevices.subscribeMessageEvents(event => onMidi(event.data)),
+                        Events.subscribe(MidiDevices.softwareMIDIInput, "midimessage",
+                            (event: MIDIMessageEvent) => onMidi(event.data)))
+                }
                 projectActiveLifeTime.ownAll(
                     Terminable.create(() => element.classList.remove("listening")),
-                    Events.subscribe(element, "click", () => {
-                        held.clear()
-                        if (listening.nonEmpty()) {
-                            listening.terminate()
-                            element.classList.remove("listening")
-                            return
-                        }
-                        element.classList.add("listening")
-                        MidiDevices.available().setValue(true)
-                        listening.ownAll(
-                            MidiDevices.subscribeMessageEvents(event => onMidi(event.data)),
-                            Events.subscribe(MidiDevices.softwareMIDIInput, "midimessage",
-                                (event: MIDIMessageEvent) => onMidi(event.data)))
-                    }),
                     keyTrack.subscribe(updateKeyLabel),
                     engine.position.subscribe(updateKeyLabel),
-                    ContextMenu.subscribe(element, (collector: ContextMenu.Collector) => {
+                    MenuToggle.install(element, MenuItem.root().setRuntimeChildrenProcedure(parent => {
                         const current = keyTrack.storageKey
                         const {root, scale} = keyTrack.object
-                        collector.addItems(
+                        parent.addMenuItem(
                             MenuItem.default({label: "Root"}).setRuntimeChildrenProcedure(parent => parent.addMenuItem(
                                 ...Arrays.create(index => MenuItem.default({
                                     label: MidiKeys.Names.English[index],
@@ -100,13 +102,16 @@ export const KeyControl = ({lifecycle, service}: Construct) => {
                                     label: stock.name,
                                     checked: stock.bits === current.bits
                                 }).setTriggerProcedure(() => editing.modify(() => scale.setValue(stock.bits)))))),
-                            MenuItem.default({label: "Show Key Track", checked: keyVisible.getValue(),
+                            MenuItem.default({label: "Show Key Track", hidden: !StudioFeatures.harmonyTracks, checked: keyVisible.getValue(),
                                 shortcut: GlobalShortcuts["toggle-key-track"].shortcut.format()})
                                 .setTriggerProcedure(() => keyVisible.setValue(!keyVisible.getValue())),
-                            MenuItem.default({label: "Show Chord Track", checked: chordsVisible.getValue(),
+                            MenuItem.default({label: "Show Chord Track", hidden: !StudioFeatures.harmonyTracks, checked: chordsVisible.getValue(),
                                 shortcut: GlobalShortcuts["toggle-chord-track"].shortcut.format()})
-                                .setTriggerProcedure(() => chordsVisible.setValue(!chordsVisible.getValue())))
-                    })
+                                .setTriggerProcedure(() => chordsVisible.setValue(!chordsVisible.getValue())),
+                            MenuItem.default({
+                                label: "Set from Played Chord", separatorBefore: true, checked: listening.nonEmpty()
+                            }).setTriggerProcedure(toggleListening))
+                    }))
                 )
             }))
         }}/>

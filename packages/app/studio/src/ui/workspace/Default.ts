@@ -2,13 +2,24 @@ import {PanelState} from "@/ui/workspace/PanelState.ts"
 import {PanelType} from "@/ui/workspace/PanelType.ts"
 import {Workspace} from "./Workspace.ts"
 import {IconSymbol} from "@opendaw/studio-enums"
+import {StudioFeatures} from "@/StudioFeatures"
 
 const BrowserPanel = PanelState.create({
     type: "panel",
     name: "Browser",
     icon: IconSymbol.Panel,
     panelType: PanelType.BrowserPanel,
-    constrains: {type: "flex", minSize: 300, maxSize: 300, flex: 0},
+    chromeless: true,
+    constrains: {type: "fixed", fixedSize: 320},
+    minimized: true
+})
+const LyricsPanel = PanelState.create({
+    type: "panel",
+    name: "Lyrics/Notes",
+    icon: IconSymbol.Lyrics,
+    panelType: PanelType.Notepad,
+    chromeless: true,
+    constrains: {type: "fixed", fixedSize: 380},
     minimized: true
 })
 const DevicesPanel = PanelState.create({
@@ -17,7 +28,8 @@ const DevicesPanel = PanelState.create({
     icon: IconSymbol.Flask,
     panelType: PanelType.DevicePanel,
     notPopoutable: true,
-    constrains: {type: "fixed", fixedSize: 248}
+    chromeless: true,
+    constrains: {type: "fixed", fixedSize: 304}
 })
 const NotepadPanel = PanelState.create({
     type: "panel",
@@ -59,7 +71,6 @@ const editorScreen = (screenName: string, panelName: string, icon: IconSymbol, p
         type: "layout",
         orientation: "horizontal",
         contents: [
-            BrowserPanel,
             {
                 type: "layout",
                 orientation: "vertical",
@@ -75,7 +86,8 @@ const editorScreen = (screenName: string, panelName: string, icon: IconSymbol, p
                     DevicesPanel
                 ],
                 constrains: {type: "flex", minSize: 0, flex: 1}
-            }
+            },
+            BrowserPanel
         ],
         constrains: {type: "flex", minSize: 20, flex: 1}
     }
@@ -84,26 +96,26 @@ const editorScreen = (screenName: string, panelName: string, icon: IconSymbol, p
 export const DefaultWorkspace = Object.freeze({
     "dashboard": {
         name: "Dashboard",
-        icon: IconSymbol.OpenDAW,
+        icon: IconSymbol.Darklabs,
         hidden: true,
         content: PanelState.create({
             type: "panel",
             name: "Dashboard",
-            icon: IconSymbol.OpenDAW,
+            icon: IconSymbol.Darklabs,
             panelType: PanelType.Dashboard,
+            chromeless: true,
             notPopoutable: true,
             notMinimizable: true,
             constrains: {type: "flex", minSize: 0, flex: 1}
         })
     },
     "default": {
-        name: "Default",
+        name: "Arrange",
         icon: IconSymbol.Timeline,
         content: {
             type: "layout",
             orientation: "horizontal",
             contents: [
-                BrowserPanel,
                 {
                     type: "layout",
                     orientation: "vertical",
@@ -113,6 +125,8 @@ export const DefaultWorkspace = Object.freeze({
                             name: "Timeline",
                             icon: IconSymbol.Timeline,
                             panelType: PanelType.Timeline,
+                            chromeless: true,
+                            notMinimizable: true,
                             constrains: {type: "flex", minSize: 94, flex: 2}
                         }),
                         PanelState.create({
@@ -120,6 +134,7 @@ export const DefaultWorkspace = Object.freeze({
                             name: "Editor",
                             icon: IconSymbol.Pencil,
                             panelType: PanelType.ContentEditor,
+                            chromeless: true,
                             constrains: {type: "flex", minSize: 248, flex: 1},
                             minimized: true
                         }),
@@ -127,14 +142,8 @@ export const DefaultWorkspace = Object.freeze({
                     ],
                     constrains: {type: "flex", minSize: 0, flex: 1}
                 },
-                PanelState.create({
-                    type: "panel",
-                    name: "Mixer",
-                    icon: IconSymbol.Mixing,
-                    panelType: PanelType.Mixer,
-                    constrains: {type: "flex", minSize: 20, maxSize: 480, flex: 0.25},
-                    minimized: true
-                })
+                LyricsPanel,
+                BrowserPanel
             ],
             constrains: {type: "flex", minSize: 0, flex: 1}
         }
@@ -146,7 +155,6 @@ export const DefaultWorkspace = Object.freeze({
             type: "layout",
             orientation: "horizontal",
             contents: [
-                BrowserPanel,
                 {
                     type: "layout",
                     orientation: "vertical",
@@ -156,6 +164,7 @@ export const DefaultWorkspace = Object.freeze({
                             name: "Mixer",
                             icon: IconSymbol.Mixing,
                             panelType: PanelType.Mixer,
+                            chromeless: true,
                             notMinimizable: true,
                             constrains: {type: "flex", minSize: 0, flex: 1}
                         }),
@@ -163,7 +172,8 @@ export const DefaultWorkspace = Object.freeze({
                     ],
                     constrains: {type: "flex", minSize: 0, flex: 1}
                 },
-                AnalysisPanel
+                BrowserPanel,
+                ...(StudioFeatures.analysis ? [AnalysisPanel] : [])
             ],
             constrains: {type: "flex", minSize: 20, flex: 1}
         }
@@ -176,7 +186,6 @@ export const DefaultWorkspace = Object.freeze({
             type: "layout",
             orientation: "horizontal",
             contents: [
-                BrowserPanel,
                 {
                     type: "layout",
                     orientation: "vertical",
@@ -185,7 +194,8 @@ export const DefaultWorkspace = Object.freeze({
                         DevicesPanel
                     ],
                     constrains: {type: "flex", minSize: 0, flex: 1}
-                }
+                },
+                BrowserPanel
             ],
             constrains: {type: "flex", minSize: 20, flex: 1}
         }
@@ -193,11 +203,11 @@ export const DefaultWorkspace = Object.freeze({
     "modulation": {
         name: "Modulation",
         icon: IconSymbol.Modulation,
+        ...(StudioFeatures.modulation ? {} : {hidden: true} as const),
         content: {
             type: "layout",
             orientation: "horizontal",
             contents: [
-                BrowserPanel,
                 {
                     type: "layout",
                     orientation: "vertical",
@@ -213,7 +223,8 @@ export const DefaultWorkspace = Object.freeze({
                         DevicesPanel
                     ],
                     constrains: {type: "flex", minSize: 0, flex: 1}
-                }
+                },
+                BrowserPanel
             ],
             constrains: {type: "flex", minSize: 20, flex: 1}
         }
@@ -241,7 +252,7 @@ export const DefaultWorkspace = Object.freeze({
                 PanelState.create({
                     type: "panel",
                     name: "Empty",
-                    icon: IconSymbol.OpenDAW,
+                    icon: IconSymbol.Darklabs,
                     panelType: PanelType.EmptyFlexSpace,
                     constrains: {type: "flex", minSize: 0, flex: 1}
                 })

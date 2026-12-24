@@ -116,6 +116,7 @@ export class StudioService implements ProjectEnv {
     readonly storeArmed = true
     readonly layout = {
         screen: new DefaultObservableValue<Nullable<Workspace.ScreenKeys>>("default"),
+        mastering: new DefaultObservableValue(false),
         browseScope: new DefaultObservableValue<BrowseScope>(BrowseScope.Samples)
     } as const
     readonly timeline = {

@@ -642,7 +642,7 @@ export namespace PluginFrames {
                     controlled: parameters.map(parameter => ({key: keyOf(parameter), value: parameter.getControlledUnitValue()})),
                     sources: parameters.map(parameter => ({key: keyOf(parameter), sources: sourceList(keyOf(parameter))})),
                     sampleRate: service.audioContext.sampleRate, development: PluginEditorContexts.isDevelopment(),
-                    fontFamily: String(Fonts.Rubik["font-family"]), fonts, inherited,
+                    fontFamily: String(Fonts.Regular["font-family"]), fonts, inherited,
                     shortcuts: PluginShortcuts.of(box.name).mapOr(definitions => Object.entries(definitions)
                         .map(([id, {shortcut}]) => ({id, shortcut: shortcut.toJSON()})), []),
                     view: isDefined(view) ? {kind: view.kind, name: view.name, input: view.input} : undefined

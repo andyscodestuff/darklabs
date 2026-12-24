@@ -15,9 +15,9 @@ const NeutralHue = 197
 
 const Neutrals: Record<ColorScheme, Record<NeutralName, Neutral>> = {
     classic: {
-        bright: [5, 100], gray: [31, 91], dark: [15, 84], shadow: [10, 60], black: [10, 30],
-        background: [8, 9], panelBackground: [14, 12], panelBackgroundBright: [13, 16], panelBackgroundDark: [14, 11],
-        headerBackground: [14, 3], footerBackground: [14, 9]
+        bright: [0, 100], gray: [8, 90], dark: [6, 72], shadow: [5, 52], black: [6, 30],
+        background: [0, 0], panelBackground: [10, 8], panelBackgroundBright: [9, 14], panelBackgroundDark: [10, 6],
+        headerBackground: [0, 0], footerBackground: [10, 8]
     },
     modern: {
         bright: [0, 100], gray: [0, 70], dark: [0, 58], shadow: [0, 39], black: [0, 24],
@@ -45,7 +45,7 @@ export const Colors = {
     yellow: new Color(60, 100, 84),
     cream: new Color(65, 37, 83),
     orange: new Color(31, 100, 73),
-    red: new Color(350, 85, 75),
+    red: new Color(4, 90, 58),
     purple: new Color(314, 100, 78),
     menuActive: new Color(210, 90, 40),
     get bright(): Color {return neutral("bright")},

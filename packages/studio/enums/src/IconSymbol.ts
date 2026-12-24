@@ -214,6 +214,17 @@ export enum IconSymbol {
     OpenDrum,
     CommunityFolder,
     Bell,
+    Darklabs,
+    SkipBack,
+    ZoomIn,
+    ZoomOut,
+    Cross,
+    Lyrics,
+    Hamburger,
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    DropMusic
 }
 
 export namespace IconSymbol {

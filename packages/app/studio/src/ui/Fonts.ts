@@ -1,16 +1,14 @@
 import {FontFaceProperties} from "@opendaw/lib-dom"
 
+const figtree = (weight: 500 | 600 | 700): FontFaceProperties => ({
+    "font-family": "Figtree",
+    "font-weight": weight,
+    "font-style": "normal",
+    "src": `/fonts/figtree-${weight}.woff2`
+})
+
 export const Fonts = {
-    Rubik: <FontFaceProperties>{
-        "font-family": "Rubik",
-        "font-weight": 300,
-        "font-style": "normal",
-        "src": "/fonts/rubik-300.woff2"
-    },
-    RubikBold: <FontFaceProperties>{
-        "font-family": "Rubik",
-        "font-weight": 400,
-        "font-style": "normal",
-        "src": "/fonts/rubik-400.woff2"
-    }
+    Regular: figtree(500),
+    SemiBold: figtree(600),
+    Bold: figtree(700)
 }

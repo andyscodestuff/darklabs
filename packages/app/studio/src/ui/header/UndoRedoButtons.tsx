@@ -42,7 +42,7 @@ export const UndoRedoButtons = ({lifecycle, service: {projectProfileService}}: C
         })
     )
     return (
-        <div className={className}>
+        <div className={Html.buildClassList(className, "pill group")}>
             {undoButton}
             {redoButton}
         </div>

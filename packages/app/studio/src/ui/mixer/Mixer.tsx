@@ -99,7 +99,7 @@ export const Mixer = ({lifecycle, service}: Construct) => {
             scrollModel.position += editor.getBoundingClientRect().left - channelStripWrapper.getBoundingClientRect().left
         })
     }))
-    const mastering = new DefaultObservableValue(false)
+    const {mastering} = service.layout
     const masteringLifecycle = lifecycle.own(new Terminator())
     const masteringPanel = new MutableObservableOption<HTMLElement>()
     const revealMastering = new DefaultObservableValue(false)
@@ -209,7 +209,7 @@ export const Mixer = ({lifecycle, service}: Construct) => {
                 })
             }
         })),
-        mastering.subscribe(owner => toggleMastering(owner.getValue()).finally()),
+        mastering.catchupAndSubscribe(owner => toggleMastering(owner.getValue()).finally()),
         Html.watchResize(element, updateScroller),
         Events.subscribe(headers, "pointerdown", () => project.userEditingManager.audioUnit.clear()),
         Events.subscribe(element, "wheel", (event: WheelEvent) => {

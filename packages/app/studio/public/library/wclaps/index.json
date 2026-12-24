@@ -1,0 +1,790 @@
+{
+ "version": 1,
+ "folders": [
+  {
+   "name": "Effects",
+   "wclaps": [
+    {
+     "uuid": "6b1e6ece-748c-44d0-8428-ebf9dad790fd",
+     "name": "Slide",
+     "size": 726718,
+     "url": "https://raw.githubusercontent.com/charCulbert/char-wclaps/main/Slide.wclap.tar.gz",
+     "license": "MIT",
+     "credits": "https://github.com/charCulbert/slide",
+     "description": "A stereo delay inspired by slide rules.",
+     "plugins": [
+      {
+       "clapId": "com.charlieculbert.slide",
+       "name": "Slide",
+       "vendor": "Charlie Culbert",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "delay",
+        "stereo"
+       ]
+      }
+     ],
+     "supersedes": [],
+     "hidden": false
+    },
+    {
+     "uuid": "9fd374d3-27ab-43cc-b7d3-45c248b95fa0",
+     "name": "Basics",
+     "size": 96065,
+     "url": "https://github.com/andremichelle/open-webclap/tree/main/ports/signalsmith-basics",
+     "license": "MIT",
+     "credits": "https://signalsmith-audio.co.uk/code/basics/",
+     "description": "Seven everyday effects by Signalsmith Audio: Analyser, Chorus, Crunch (distortion), Dynamics (compressor, expander and gate), Frequency Shifter, Limiter and Reverb.",
+     "plugins": [
+      {
+       "clapId": "uk.co.signalsmith.basics.chorus",
+       "name": "[Basics] Chorus",
+       "vendor": "Signalsmith Audio",
+       "description": "Six-voice stereo chorus",
+       "features": [
+        "audio-effect",
+        "chorus",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:260"
+       ]
+      },
+      {
+       "clapId": "uk.co.signalsmith.basics.crunch",
+       "name": "[Basics] Crunch",
+       "vendor": "Signalsmith Audio",
+       "description": "Oversampled distortion and saturation",
+       "features": [
+        "audio-effect",
+        "distortion",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:284"
+       ]
+      },
+      {
+       "clapId": "uk.co.signalsmith.basics.freq-shifter",
+       "name": "[Basics] Frequency Shifter",
+       "vendor": "Signalsmith Audio",
+       "description": "Hilbert / Bode single-sideband frequency shifter",
+       "features": [
+        "audio-effect",
+        "frequency-shifter",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:246"
+       ]
+      },
+      {
+       "clapId": "uk.co.signalsmith.basics.limiter",
+       "name": "[Basics] Limiter",
+       "vendor": "Signalsmith Audio",
+       "description": "Lookahead limiter",
+       "features": [
+        "audio-effect",
+        "limiter",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:322"
+       ]
+      },
+      {
+       "clapId": "uk.co.signalsmith.basics.reverb",
+       "name": "[Basics] Reverb",
+       "vendor": "Signalsmith Audio",
+       "description": "Feedback delay network reverb",
+       "features": [
+        "audio-effect",
+        "reverb",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:382"
+       ]
+      },
+      {
+       "clapId": "uk.co.signalsmith.basics.analyser",
+       "name": "[Basics] Analyser",
+       "vendor": "Signalsmith Audio",
+       "description": "Bark-scale spectrum analyser",
+       "features": [
+        "analyzer",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:338"
+       ]
+      },
+      {
+       "clapId": "uk.co.signalsmith.basics.dynamics",
+       "name": "[Basics] Dynamics",
+       "vendor": "Signalsmith Audio",
+       "description": "Compressor, expander and gate with lookahead and a sidechain",
+       "features": [
+        "audio-effect",
+        "compressor",
+        "expander",
+        "gate",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:374"
+       ]
+      }
+     ],
+     "supersedes": [
+      "377f1348-8de8-4991-88ba-3ded02cf5f48",
+      "65acd2a2-acf5-48ca-a39b-69860c8a4d47",
+      "79fff879-aca3-4ff7-8423-44fff1ae9052"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "f87bab54-7f81-4f2f-bcb5-85ac1e12ad81",
+     "name": "Polarity-SC-Dark",
+     "size": 516541,
+     "url": "https://github.com/andremichelle/open-webclap/tree/main/ports/sc-dark",
+     "license": "GPL-3.0-or-later",
+     "credits": "https://github.com/polarity/plugin.nih.polarity-sc-dark",
+     "description": "A spectral compressor: it splits the sound into many frequency bands and compresses each one up or down. Tames harsh resonances, evens out a mix bus or brings out quiet detail.",
+     "plugins": [
+      {
+       "clapId": "de.polarity-music.polarity-sc-dark",
+       "name": "Polarity-SC-Dark",
+       "vendor": "Polarity-Music",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "stereo",
+        "mono",
+        "phase-vocoder",
+        "compressor",
+        "nih:spectral",
+        "nih:sosig"
+       ]
+      }
+     ],
+     "supersedes": [
+      "ea8976b9-c6ed-4909-9cd0-12c767f183e7",
+      "728df9f2-0d68-4029-9ec8-1e1efa34083b"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "997e811f-7a20-4f9c-84fa-e7b39c72e5fe",
+     "name": "OpenSpatialDelay",
+     "size": 7353440,
+     "url": "https://github.com/andremichelle/open-webclap/tree/171e6376a19d6e5e260d7676e48e4992c7a25904/ports/open-spatial-delay",
+     "license": "AGPL-3.0",
+     "credits": "https://github.com/Spatial-Media-Lab/OpenSpatialDelay",
+     "description": "A spatial delay: each echo gets its own place in 3D space and can move along a trajectory around the listener, rendered binaurally for headphones (HRTF) or as stereo.",
+     "plugins": [
+      {
+       "clapId": "org.spatialmedialab.openspatialdelay",
+       "name": "OpenSpatialDelay",
+       "vendor": "Spatial Media Lab",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "delay",
+        "stereo",
+        "spatial"
+       ]
+      }
+     ],
+     "supersedes": [
+      "2f2b3c99-ee31-43b8-a852-a8f87936534b",
+      "1d302323-5ced-4295-88e4-acf50cc75c2d"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "8d30e58f-d7ae-47c9-b6ad-700c5ea54b95",
+     "name": "TapElectric",
+     "size": 1795445,
+     "url": "https://github.com/andremichelle/open-webclap/tree/171e6376a19d6e5e260d7676e48e4992c7a25904/ports/tapelectric",
+     "license": "AGPL-3.0",
+     "credits": "https://github.com/aquanodemusic/aquanode-plugins/tree/main/effects/tapelectric",
+     "description": "Tape deck atmosphere for any track: mains hum with six harmonics, equalized tape hiss, pitch drift and wobble, and saturation. Adds age, warmth and lo-fi character.",
+     "plugins": [
+      {
+       "clapId": "com.aquanodemusic.tapelectric",
+       "name": "TapElectric",
+       "vendor": "aquanode",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "distortion",
+        "stereo",
+        "tape"
+       ]
+      }
+     ],
+     "supersedes": [
+      "04b953b3-0e86-4718-bc62-0bc51384bbea",
+      "19aa6898-d6e3-4db0-b5f4-3fbcfac3609b"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "e6dd0df4-7aaf-431a-95f8-47093724b215",
+     "name": "oXygen",
+     "size": 1847727,
+     "url": "https://github.com/andremichelle/open-webclap/tree/171e6376a19d6e5e260d7676e48e4992c7a25904/ports/oxygen",
+     "license": "AGPL-3.0",
+     "credits": "https://github.com/Wamphyre/oXygen",
+     "description": "A complete mastering chain in one device: graphic EQ, dynamic EQ, multiband compressor, stereo imager and a true-peak maximizer.",
+     "plugins": [
+      {
+       "clapId": "com.wamphyre.oxygen",
+       "name": "oXygen",
+       "vendor": "Wamphyre",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "mastering",
+        "equalizer",
+        "compressor",
+        "limiter",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:500"
+       ]
+      }
+     ],
+     "supersedes": [
+      "a73abb82-e2bd-4de3-9690-2403e322d314",
+      "3815c720-2e81-403f-a0f3-cf6bcfb01573",
+      "9d620f9c-6a42-4d76-9189-cb46cbc232ae",
+      "b25d5af8-ead9-45c3-ba6b-cc47974e1ffd",
+      "5d9653be-37b7-465e-b11e-7882133c20f6"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "d89dcc8a-a755-4226-a354-cf509b6a2535",
+     "name": "Hive",
+     "size": 58932,
+     "url": "https://github.com/andremichelle/open-webclap/tree/d1a1ec8461fffa28d1e078268d85cc89869692cd/ports/hive",
+     "license": "CC0",
+     "credits": "https://github.com/andremichelle/open-webclap/tree/main/ports/hive",
+     "description": "A note sequencer on a hexagonal grid: cursors walk across tiles and play their notes, started by a pulse or by incoming notes. Place it before an instrument.",
+     "plugins": [
+      {
+       "clapId": "studio.opendaw.hive",
+       "name": "Hive",
+       "vendor": "open-webclap",
+       "description": "",
+       "features": [
+        "note-effect",
+        "sequencer",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:266"
+       ]
+      }
+     ],
+     "supersedes": [
+      "e0061f4c-d427-43d1-a785-6dec95f2aac5",
+      "a290ebf1-095d-4051-bd48-f48c0ce714fb",
+      "2fc191c7-c7d0-4ac3-a252-2a83c13dc22a"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "90b7022e-48fe-4d85-bff8-f3954bb24d8e",
+     "name": "Pearls",
+     "size": 70134,
+     "url": "https://github.com/andremichelle/open-webclap/tree/main/ports/pearls",
+     "license": "MIT",
+     "credits": "https://github.com/pichenettes/eurorack/tree/master/beads",
+     "description": "A granular texture effect after Mutable Instruments' Beads: it records its input and plays it back as clouds of grains or as a delay, through a reverb.",
+     "plugins": [
+      {
+       "clapId": "studio.opendaw.pearls",
+       "name": "Pearls",
+       "vendor": "open-webclap",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "granular",
+        "delay",
+        "reverb",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:636"
+       ]
+      }
+     ],
+     "supersedes": [
+      "ca89c3ec-5b71-4fec-bbe8-bc29b6c55f8d",
+      "7da2abc0-f556-4b89-83e4-6268c4628c9d"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "5f216e49-86f2-4d04-9396-a8badb8f30b9",
+     "name": "ZL Compressor",
+     "size": 2527700,
+     "url": "https://github.com/andremichelle/open-webclap/tree/main/ports/zl-compressor",
+     "license": "AGPL-3.0",
+     "credits": "https://github.com/ZL-Audio/ZLCompressor",
+     "description": "A compressor with a sidechain equalizer, from gentle bus glue to hard peak control.",
+     "plugins": [
+      {
+       "clapId": "com.zlaudio.zlcompressor",
+       "name": "ZL Compressor",
+       "vendor": "ZL Audio",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "compressor",
+        "stereo",
+        "mono",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:422"
+       ]
+      }
+     ],
+     "supersedes": [
+      "65614a42-22dc-4577-b5a6-5fc2e950dbb7"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "a1eb88cb-8f32-4c29-930e-8f57905c2f18",
+     "name": "ZL Limiter",
+     "size": 279937,
+     "url": "https://github.com/andremichelle/open-webclap/tree/main/ports/zl-limiter",
+     "license": "AGPL-3.0",
+     "credits": "https://github.com/ZL-Audio/ZLLimiter",
+     "description": "A lookahead limiter with true-peak detection and oversampling. Raises loudness without clipping.",
+     "plugins": [
+      {
+       "clapId": "com.zlaudio.zllimiter",
+       "name": "ZL Limiter",
+       "vendor": "ZL Audio",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "limiter",
+        "stereo",
+        "mono",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:498"
+       ]
+      }
+     ],
+     "supersedes": [
+      "0b4c4ad0-7e16-4fef-a176-b11fd78759c6",
+      "a56f012f-4cd9-4a09-b861-92834789ccf1"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "7edbaab8-08a0-44e8-8e6c-22a61d8b2b55",
+     "name": "ZL Spectrum Equalizer",
+     "size": 2565391,
+     "url": "https://github.com/andremichelle/open-webclap/tree/main/ports/zl-spectrum-equalizer",
+     "license": "AGPL-3.0",
+     "credits": "https://github.com/ZL-Audio/ZLSpectrumEqualizer",
+     "description": "An equalizer with static and dynamic bands and loudness matching, so a change is heard at the same level.",
+     "plugins": [
+      {
+       "clapId": "com.zlaudio.zlspectrumequalizer",
+       "name": "ZL Spectrum Equalizer",
+       "vendor": "ZL Audio",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "equalizer",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:420"
+       ]
+      }
+     ],
+     "supersedes": [
+      "d6a55222-1386-4664-b152-9a72111dd185"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "32119152-b810-415c-a621-3f7bc5d8b1a8",
+     "name": "ZL Inflator",
+     "size": 235280,
+     "url": "https://github.com/andremichelle/open-webclap/tree/main/ports/zl-inflator",
+     "license": "GPL-3.0",
+     "credits": "https://github.com/ZL-Audio/ZLInflator",
+     "description": "Saturation that makes a sound louder and denser without raising its peaks. For drums, buses and masters.",
+     "plugins": [
+      {
+       "clapId": "com.zlaudio.zlinflator",
+       "name": "ZL Inflator",
+       "vendor": "ZL Audio",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "distortion",
+        "stereo",
+        "mono",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:384"
+       ]
+      }
+     ],
+     "supersedes": [
+      "ce91ce74-5c5b-492b-ac05-88284fdb6461"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "318f9ecc-6382-46fe-9a60-9c4ca9b908b5",
+     "name": "ZL Warm",
+     "size": 234958,
+     "url": "https://github.com/andremichelle/open-webclap/tree/main/ports/zl-warm",
+     "license": "GPL-3.0",
+     "credits": "https://github.com/ZL-Audio/ZLWarm",
+     "description": "A distortion and saturation effect, from subtle warmth to obvious drive.",
+     "plugins": [
+      {
+       "clapId": "com.zlaudio.zlwarm",
+       "name": "ZL Warm",
+       "vendor": "ZL Audio",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "distortion",
+        "stereo",
+        "mono",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:334"
+       ]
+      }
+     ],
+     "supersedes": [
+      "8a50625c-6e84-46ab-b580-d3a07962360e"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "04e7a4d0-260e-47aa-9d34-de1605f92a8d",
+     "name": "ZL Loudness Match",
+     "size": 219041,
+     "url": "https://github.com/andremichelle/open-webclap/tree/main/ports/zl-lmatch",
+     "license": "GPL-3.0",
+     "credits": "https://github.com/ZL-Audio/ZLLMatch",
+     "description": "Learns the loudness difference between its input and a target, then applies it as gain, so a processed signal can be compared at the same loudness as the original.",
+     "plugins": [
+      {
+       "clapId": "com.zlaudio.zllmatch",
+       "name": "ZL Loudness Match",
+       "vendor": "ZL Audio",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "utility",
+        "stereo",
+        "mono",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:340"
+       ]
+      }
+     ],
+     "supersedes": [
+      "30d6d12a-8f2a-449b-905b-e6e922b899b8"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "fbf1c530-9b8c-45a5-aa86-bfd66d9fc47c",
+     "name": "OpenRB Distortion",
+     "size": 177930,
+     "url": "https://github.com/andremichelle/open-webclap/tree/4aa96fe43cca9f0609e64a0ca775e6ba78c658cd/ports/openrb",
+     "license": "GPL-3.0-only",
+     "credits": "https://github.com/pingw33n/openrb-338",
+     "description": "The distortion from ReBirth RB-338, reimplemented by OpenRB-338: a clipper and a family of waveshapers. The classic way to make a 303 scream.",
+     "plugins": [
+      {
+       "clapId": "studio.opendaw.openrb.distortion",
+       "name": "OpenRB Distortion",
+       "vendor": "open-webclap",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "distortion",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:230"
+       ]
+      }
+     ],
+     "supersedes": [],
+     "hidden": false
+    },
+    {
+     "uuid": "1071d2c8-6d32-47f8-b5c9-99fe6a9d5356",
+     "name": "OpenRB PCF",
+     "size": 178031,
+     "url": "https://github.com/andremichelle/open-webclap/tree/4aa96fe43cca9f0609e64a0ca775e6ba78c658cd/ports/openrb",
+     "license": "GPL-3.0-only",
+     "credits": "https://github.com/pingw33n/openrb-338",
+     "description": "The pattern controlled filter from ReBirth RB-338, reimplemented by OpenRB-338: 55 rhythmic envelope patterns open the filter in time with the song. Turns pads and loops into gated, pumping rhythms.",
+     "plugins": [
+      {
+       "clapId": "studio.opendaw.openrb.pcf",
+       "name": "OpenRB PCF",
+       "vendor": "open-webclap",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "filter",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:504"
+       ]
+      }
+     ],
+     "supersedes": [],
+     "hidden": false
+    },
+    {
+     "uuid": "507bb01e-0489-468e-a3a4-ce702784f022",
+     "name": "OpenRB Compressor",
+     "size": 177984,
+     "url": "https://github.com/andremichelle/open-webclap/tree/4aa96fe43cca9f0609e64a0ca775e6ba78c658cd/ports/openrb",
+     "license": "GPL-3.0-only",
+     "credits": "https://github.com/pingw33n/openrb-338",
+     "description": "The compressor from ReBirth RB-338's master section, reimplemented by OpenRB-338.",
+     "plugins": [
+      {
+       "clapId": "studio.opendaw.openrb.compressor",
+       "name": "OpenRB Compressor",
+       "vendor": "open-webclap",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "compressor",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:214"
+       ]
+      }
+     ],
+     "supersedes": [],
+     "hidden": false
+    },
+    {
+     "uuid": "609e5347-c92e-49b0-ab2f-081c21279818",
+     "name": "OpenRB Delay",
+     "size": 178274,
+     "url": "https://github.com/andremichelle/open-webclap/tree/4aa96fe43cca9f0609e64a0ca775e6ba78c658cd/ports/openrb",
+     "license": "GPL-3.0-only",
+     "credits": "https://github.com/pingw33n/openrb-338",
+     "description": "The tempo synced delay from ReBirth RB-338, reimplemented by OpenRB-338: echoes in 16th notes or 8th-note triplets.",
+     "plugins": [
+      {
+       "clapId": "studio.opendaw.openrb.delay",
+       "name": "OpenRB Delay",
+       "vendor": "open-webclap",
+       "description": "",
+       "features": [
+        "audio-effect",
+        "delay",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:412"
+       ]
+      }
+     ],
+     "supersedes": [],
+     "hidden": false
+    },
+    {
+     "uuid": "4434cce5-c8ed-43be-b803-039e892f5074",
+     "name": "Prism",
+     "size": 413247,
+     "url": "https://github.com/andremichelle/open-webclap/tree/e5e5728f6cc8fdc259b57d66e5bdbdfd298086d7/ports/prism",
+     "license": "GPL-3.0-only",
+     "credits": "https://github.com/Boof2015/prism",
+     "description": "Eight analyzers and meters by Boof2015: Spectrum, Oscilloscope, Vectorscope, Spectrogram, VU Meter, Loudness Meter (LUFS and true peak), Waveform and Waterfall. Each shows its scope with its settings beside it in the device panel.",
+     "plugins": [
+      {
+       "clapId": "studio.opendaw.prism.spectrum",
+       "name": "Prism Spectrum",
+       "vendor": "Prism / open-webclap",
+       "description": "FFT spectrum analyzer with calibrated dBFS levels",
+       "features": [
+        "audio-effect",
+        "analyzer",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:830"
+       ]
+      },
+      {
+       "clapId": "studio.opendaw.prism.oscilloscope",
+       "name": "Prism Oscilloscope",
+       "vendor": "Prism / open-webclap",
+       "description": "Waveform display locked to the fundamental's pitch",
+       "features": [
+        "audio-effect",
+        "analyzer",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:570"
+       ]
+      },
+      {
+       "clapId": "studio.opendaw.prism.vectorscope",
+       "name": "Prism Vectorscope",
+       "vendor": "Prism / open-webclap",
+       "description": "Stereo phase scope: XY, polar and M/S views, optionally in three bands",
+       "features": [
+        "audio-effect",
+        "analyzer",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:446"
+       ]
+      },
+      {
+       "clapId": "studio.opendaw.prism.spectrogram",
+       "name": "Prism Spectrogram",
+       "vendor": "Prism / open-webclap",
+       "description": "Scrolling frequency over time display with frequency reassignment",
+       "features": [
+        "audio-effect",
+        "analyzer",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:830"
+       ]
+      },
+      {
+       "clapId": "studio.opendaw.prism.vumeter",
+       "name": "Prism VU Meter",
+       "vendor": "Prism / open-webclap",
+       "description": "300 ms VU meter with correlation, needles or bars",
+       "features": [
+        "audio-effect",
+        "analyzer",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:460"
+       ]
+      },
+      {
+       "clapId": "studio.opendaw.prism.lufsmeter",
+       "name": "Prism Loudness Meter",
+       "vendor": "Prism / open-webclap",
+       "description": "ITU-R BS.1770 momentary, short-term and integrated loudness, true peak",
+       "features": [
+        "audio-effect",
+        "analyzer",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:316"
+       ]
+      },
+      {
+       "clapId": "studio.opendaw.prism.waveform",
+       "name": "Prism Waveform",
+       "vendor": "Prism / open-webclap",
+       "description": "Scrolling waveform, mono or stereo, optionally colored by band",
+       "features": [
+        "audio-effect",
+        "analyzer",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:570"
+       ]
+      },
+      {
+       "clapId": "studio.opendaw.prism.waterfall",
+       "name": "Prism Waterfall",
+       "vendor": "Prism / open-webclap",
+       "description": "Spectrum history as layered ridges",
+       "features": [
+        "audio-effect",
+        "analyzer",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:700"
+       ]
+      }
+     ],
+     "supersedes": [],
+     "hidden": false
+    },
+    {
+     "uuid": "2bad9309-0931-4ce3-8bc8-dc041c03b326",
+     "name": "Spectral Stretch",
+     "size": 2217148,
+     "url": "https://github.com/kaiartikkas/SpectralStretch",
+     "license": "AGPL-3.0",
+     "credits": "https://github.com/kaiartikkas/SpectralStretch",
+     "description": "Spectral time stretch, pitch shift and freeze: the input is tracked as a bank of sine partials and resynthesised at another speed, pitch or grid, with a spectrograph of what it hears.",
+     "plugins": [
+      {
+       "clapId": "studio.opendaw.commons.spectral-stretch",
+       "name": "Spectral Stretch",
+       "vendor": "Kanaris",
+       "description": "Spectral time stretch, pitch shift and freeze: the input is tracked as a bank of sine partials and resynthesised at another speed, pitch or grid, with a spectrograph of what it hears.",
+       "features": [
+        "audio-effect",
+        "pitch",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:472"
+       ]
+      }
+     ],
+     "supersedes": [
+      "0be855f7-45c8-47aa-8d48-ad396d4a0a8a"
+     ],
+     "hidden": false
+    },
+    {
+     "uuid": "c1846dc6-6ec1-4d01-ad3e-dd00545e2a9f",
+     "slug": "glitchfest",
+     "name": "Glitchfest",
+     "size": 43556,
+     "url": "https://github.com/andremichelle/opendaw-commons/tree/main/wclaps/glitchfest",
+     "credits": "Built on the CLAP headers by free-audio (MIT).",
+     "license": "MIT",
+     "plugins": [
+      {
+       "clapId": "studio.opendaw.commons.glitchfest",
+       "name": "Glitchfest",
+       "vendor": "openDAW Commons",
+       "features": [
+        "audio-effect",
+        "glitch",
+        "delay",
+        "stereo",
+        "opendaw:device-panel"
+       ]
+      }
+     ],
+     "supersedes": [
+      "6ebfc41b-9e9b-4c43-9fd5-246e84fd5688",
+      "3c574055-655b-4b9b-ab83-69018f782f93"
+     ]
+    },
+    {
+     "uuid": "6e9dc7bf-3cd9-411e-9af1-76e1b7b91c77",
+     "slug": "ott3r",
+     "name": "OTT3R",
+     "size": 37792,
+     "url": "https://github.com/andremichelle/opendaw-commons/tree/main/wclaps/ott3r",
+     "credits": "Built on the CLAP headers by free-audio (MIT). The idea follows the OTT preset (Xfer Records, Ableton); this is an independent implementation.",
+     "license": "MIT",
+     "plugins": [
+      {
+       "clapId": "io.github.beatmaxprediction.ott3r",
+       "name": "OTT3R",
+       "vendor": "BeatMax_Prediction",
+       "features": [
+        "audio-effect",
+        "compressor",
+        "stereo",
+        "opendaw:device-panel",
+        "opendaw:device-panel-width:330"
+       ]
+      }
+     ],
+     "supersedes": []
+    }
+   ]
+  }
+ ]
+}

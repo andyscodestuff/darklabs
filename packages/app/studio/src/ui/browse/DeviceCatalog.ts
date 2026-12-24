@@ -262,11 +262,12 @@ export namespace DeviceCatalog {
     const wclapEntry = (wclap: SpotlightCreate.Wclap, kind: WclapDescriber.Kind): DeviceEntry => ({
         key: `wclap:${wclap.id}:${wclap.info.clapId}`, kind: "wclap", local: wclap.local, name: wclap.name,
         brief: wclap.description.length > 0 ? firstSentence(wclap.description) : wclap.info.vendor,
-        caption: `WebCLAP ${kind === "instrument" ? "instrument" : kind === "note-effect" ? "note effect" : "audio effect"} by ${wclap.info.vendor}`,
+        caption: `${kind === "instrument" ? "Instrument" : kind === "note-effect" ? "Note effect" : "Audio effect"} by ${wclap.info.vendor}`,
         description: wclap.description, icon: IconSymbol.WebClap, iconUrl: Option.None, deviceKey: kind === "note-effect" ? "WclapMidi" : "Wclap",
         facts: [
             {label: "Vendor", value: wclap.info.vendor},
             {label: "License", value: wclap.license.length > 0 ? wclap.license : "-"},
+            ...(wclap.source.length > 0 ? [{label: "Source", value: "Source code", href: wclap.source}] : []),
             {label: "Size", value: wclap.size > 0 ? Bytes.toString(wclap.size) : "-"},
             {label: "Stored", value: wclap.local ? "On this device" : "Cloud library"}
         ],
@@ -365,7 +366,6 @@ export namespace DeviceCatalog {
         const stocks = stocksFor(slot)
         const stockByKey = new Map(stocks.map(stock => [stock.key, stock]))
         const wclapKind: WclapDescriber.Kind = category === "instrument" ? "instrument" : category === "audio-effect" ? "audio-effect" : "note-effect"
-        const wclapStock = wclapKind === "note-effect" ? "WclapMidi" : "Wclap"
         return [
             ...stocks.map(deviceEntry),
             ...presets
@@ -389,7 +389,7 @@ export namespace DeviceCatalog {
                 return isDefined(player) ? [soundfontEntry(source, player)] : []
             }),
             ...odplugs.filter(plugin => plugin.kind === category).map(plugin => communityPluginEntry(slot, plugin)),
-            ...(stockByKey.has(wclapStock)
+            ...(StudioFeatures.pluginLibrary
                 ? wclaps.filter(({info}) => WclapDescriber.kindOf(info) === wclapKind).map(wclap => wclapEntry(wclap, wclapKind))
                 : [])
         ].toSorted(compare)

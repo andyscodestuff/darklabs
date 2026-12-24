@@ -18,7 +18,7 @@ import {StudioFeatures} from "@/StudioFeatures"
 export namespace SpotlightCreate {
     export type Wclap = {
         readonly id: string, readonly name: string, readonly info: WclapPluginInfo
-        readonly local: boolean, readonly license: string, readonly size: number
+        readonly local: boolean, readonly license: string, readonly source: string, readonly size: number
         // the plugin's own description in a bundle of several, else the catalogue's description of the bundle
         readonly description: string
     }
@@ -71,15 +71,15 @@ export namespace SpotlightCreate {
         })
 
     export const wclaps = async (): Promise<ReadonlyArray<Wclap>> => {
-        if (!StudioFeatures.webclap) {return Arrays.empty()}
+        if (!StudioFeatures.pluginLibrary) {return Arrays.empty()}
         const [published, stored] = await Promise.all([
             WclapCatalog.get().all().catch(() => []),
             WclapDescriber.stored().catch(() => [])
         ])
-        const cloud = published.flatMap(({uuid, name, plugins, license, size, description}) => {
+        const cloud = published.flatMap(({uuid, name, plugins, license, url, size, description}) => {
             const shortNames = WclapNames.distinct(plugins.map(info => info.name))
             return plugins.map((info, index) => ({
-                id: uuid, name: plugins.length > 1 ? shortNames[index] : name, info, local: false, license, size,
+                id: uuid, name: plugins.length > 1 ? shortNames[index] : name, info, local: false, license, source: url, size,
                 description: plugins.length > 1 && info.description.length > 0 ? info.description : description
             }))
         })
@@ -93,7 +93,7 @@ export namespace SpotlightCreate {
                 const shortNames = WclapNames.distinct(bundle.map(({info}) => info.name))
                 return bundle
                     .map(({info}, index) => ({
-                        id: WclapStorage.idOf(url), name: shortNames[index], info, local: true, license: "", size: 0,
+                        id: WclapStorage.idOf(url), name: shortNames[index], info, local: true, license: "", source: "", size: 0,
                         description: info.description
                     }))
                     .filter(({info}) => !cloudClapIds.has(info.clapId))

@@ -473,7 +473,7 @@ export namespace DeviceDialog {
                         {toggle(filter.showUser, "Show what is stored on this device", IconSymbol.UserFolder)}
                         <div className="separator"/>
                         {toggle(filter.showPresets, "Show presets", IconSymbol.Folder)}
-                        {StudioFeatures.webclap && toggle(filter.showWclaps, "Show WebCLAP plugins", IconSymbol.WebClap)}
+                        {StudioFeatures.pluginLibrary && toggle(filter.showWclaps, "Show plugins", IconSymbol.WebClap)}
                         {category === "instrument" && toggle(filter.showSoundfonts, "Show soundfonts", IconSymbol.SoundFont)}
                     </div>
                     <div className="query">

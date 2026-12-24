@@ -2,10 +2,8 @@ import {
     asDefined, isDefined, Lazy, panic, Procedure, tryCatch, unitValue, UUID
 } from "@opendaw/lib-std"
 import {network, Promises} from "@opendaw/lib-runtime"
-import {Browser} from "@opendaw/lib-dom"
 import {InstrumentFactories} from "@opendaw/studio-adapters"
 import {EffectFactories, PresetMeta} from "@opendaw/studio-core"
-import {OpenDAWHeaders} from "./OpenDAWHeaders"
 import {CommunityIndex, PresetDevices} from "./CommunityIndex"
 
 const Devices: PresetDevices = {
@@ -15,13 +13,10 @@ const Devices: PresetDevices = {
 }
 
 export class OpenPresetAPI {
-    static readonly FileRoot = "https://assets.opendaw.studio/community"
+    static readonly FileRoot = `${import.meta.env.BASE_URL}library`
 
     @Lazy
     static get(): OpenPresetAPI {return new OpenPresetAPI()}
-
-    // presets for the next release are only listed on dev.opendaw.studio and localhost
-    static readsDevPresets(): boolean {return Browser.isLocalHost() || location.origin.includes("dev.opendaw.studio")}
 
     readonly #files: Map<string, string>
 
@@ -29,9 +24,7 @@ export class OpenPresetAPI {
 
     @Lazy
     async list(): Promise<ReadonlyArray<PresetMeta>> {
-        const groups = OpenPresetAPI.readsDevPresets() ? ["presets", "dev/presets"] : ["presets"]
-        const lists = await Promise.all(groups.map(group => this.#listGroup(group)))
-        const presets = lists.flat()
+        const presets = await this.#listGroup("presets")
         console.info(`OpenPresetAPI.list loaded ${presets.length} stock preset(s)`)
         return presets
     }
@@ -39,7 +32,7 @@ export class OpenPresetAPI {
     async #listGroup(group: string): Promise<ReadonlyArray<PresetMeta>> {
         const url = `${OpenPresetAPI.FileRoot}/${group}/index.json?t=${Date.now()}`
         const result = await Promises.tryCatch(Promises.retry(() =>
-            network.defaultFetch(url, OpenDAWHeaders).then(response => response.json())))
+            network.defaultFetch(url).then(response => response.json())))
         if (result.status === "rejected") {
             console.warn("OpenPresetAPI.list fetch failed", url, result.error)
             return []
@@ -68,8 +61,8 @@ export class OpenPresetAPI {
         // Cancellable fetches skip the auto-retry: a user-cancelled download
         // must not silently retry after the dialog has already closed.
         const response = isDefined(signal)
-            ? await network.limitFetch(url, {...OpenDAWHeaders, signal})
-            : await Promises.retry(() => network.limitFetch(url, OpenDAWHeaders))
+            ? await network.limitFetch(url, {signal})
+            : await Promises.retry(() => network.limitFetch(url))
         if (!response.ok) {
             return panic(`Failed to fetch preset ${UUID.toString(uuid)}: ${response.status} ${response.statusText}`)
         }

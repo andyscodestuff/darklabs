@@ -30,6 +30,7 @@ import {
     WclapStorage
 } from "@opendaw/studio-core"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
+import {StudioFeatures} from "@/StudioFeatures"
 import {MenuItems} from "@/ui/devices/menu-items.ts"
 import {parameterContextItems} from "@/ui/menu/automation.ts"
 import {DevicePeakMeter} from "@/ui/devices/panel/DevicePeakMeter.tsx"
@@ -383,7 +384,7 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
                 .setRuntimeChildrenProcedure(sub => cloud.loaded
                     ? populateCloud(sub, cloud.root)
                     : sub.addMenuItem(MenuItem.default({label: "Loading...", selectable: false}))),
-            MenuItem.default({label: "Community", icon: IconSymbol.Folder, selectable: !cloud.loaded || hasPlugins(cloud.community)})
+            MenuItem.default({label: "Community", icon: IconSymbol.Folder, hidden: !StudioFeatures.community, selectable: !cloud.loaded || hasPlugins(cloud.community)})
                 .setRuntimeChildrenProcedure(sub => cloud.loaded
                     ? populateCloud(sub, cloud.community)
                     : sub.addMenuItem(MenuItem.default({label: "Loading...", selectable: false}))),
@@ -395,7 +396,7 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
                             engine.wclapRetry(url)
                             select(url, info)
                         })))),
-            MenuItem.default({label: "Import WebCLAP...", separatorBefore: true})
+            MenuItem.default({label: "Import WebCLAP...", hidden: !StudioFeatures.webclap, separatorBefore: true})
                 .setTriggerProcedure(() => {
                     pick.generation++
                     browse()
@@ -496,7 +497,7 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
         </div>
     )
     const aboutText: HTMLElement = (
-        <p className="about">
+        <p className={Html.buildClassList("about", !StudioFeatures.webclap && "hidden")}>
             Hosts a <a href="https://github.com/free-audio/web-clap" target="_blank"
                        rel="noopener">WebCLAP</a> bundle,
             a CLAP plugin compiled to WebAssembly. Pick one from the cloud library or import a

@@ -1,6 +1,7 @@
 import {Errors, Lazy, Option, Progress} from "@opendaw/lib-std"
 import {CommunityAPI} from "./CommunityAPI"
 import {OpenWclapAPI} from "./OpenWclapAPI"
+import {StudioFeatures} from "@/StudioFeatures"
 import {WclapIndex, WclapIndexEntry, WclapIndexFolder} from "./WclapIndex"
 
 const hasContent = (folder: WclapIndexFolder): boolean =>
@@ -13,8 +14,12 @@ export class WclapCatalog {
 
     private constructor() {}
 
+    #community(): Promise<WclapIndex> {
+        return StudioFeatures.community ? CommunityAPI.get().wclaps() : Promise.resolve(WclapIndex.Empty)
+    }
+
     async trees(): Promise<{ cloud: WclapIndex, community: WclapIndex }> {
-        const [cloud, community] = await Promise.all([OpenWclapAPI.get().tree(), CommunityAPI.get().wclaps()])
+        const [cloud, community] = await Promise.all([OpenWclapAPI.get().tree(), this.#community()])
         return {cloud, community: {...community, folders: community.folders.filter(hasContent)}}
     }
 
@@ -36,7 +41,7 @@ export class WclapCatalog {
     // a superseded build left the index but its file stays, so an unlisted id is asked from both servers
     async load(uuid: string, progress: Progress.Handler = Progress.Empty, signal?: AbortSignal): Promise<ArrayBuffer> {
         const [cloud, community] = await Promise.all([OpenWclapAPI.get().all(),
-            CommunityAPI.get().wclaps().then(WclapIndex.flatten)])
+            this.#community().then(WclapIndex.flatten)])
         signal?.throwIfAborted()
         if (community.some(entry => entry.uuid === uuid)) {return CommunityAPI.get().loadWclap(uuid, progress, signal)}
         if (cloud.some(entry => entry.uuid === uuid)) {return OpenWclapAPI.get().load(uuid, progress, signal)}

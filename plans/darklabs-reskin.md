@@ -12,7 +12,16 @@ Goal: a simple browser studio on top of the openDAW engine. Frontend and feature
 - `ChainRecipes` ships the built-in chain presets, so they work without the cloud library. Loading one replaces the chain in one undo step.
 - Record uses the selected track when no track was armed by hand.
 
+## Effect library
+
+openDAW's server only answers its own sites, so the effect plugins (WebCLAP) and the presets without samples ship in `packages/app/studio/public/library`. `node scripts/library.mjs` copies them again from openDAW's catalogue. License, credits and source link of each are in the `index.json` files, the effect list shows license and source.
+
+- Left out: instrument plugins (Surge XT and Odin2 are above the 25 MiB of Cloudflare Pages), presets that need openDAW's samples, script devices.
+- The loader for a user's own bundles stays hidden (`StudioFeatures.webclap`): plugin pages run on the studio's origin until `VITE_WCLAP_ORIGIN` names a separate one.
+
 ## Acceptance test
+
+0. Add Effect lists 80 entries, each loads and passes audio.
 
 1. Drop an audio file, load a preset: the sound changes. Switch all effects off: the dry sound is back.
 2. Drag an effect card to reorder, remove one with its X, undo.
@@ -21,7 +30,7 @@ Goal: a simple browser studio on top of the openDAW engine. Frontend and feature
 
 ## Open
 
-- Own server for samples, soundfonts, presets and live rooms (still openDAW's addresses).
+- Own server for samples, soundfonts and live rooms (still openDAW's addresses).
 - Accounts and cloud saves.
 - Contact details of the operator on `ImprintPage` and `PrivacyPage`.
 - SoundCloud upload uses openDAW's app and server, it needs its own registration.

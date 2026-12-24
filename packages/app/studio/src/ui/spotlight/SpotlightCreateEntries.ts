@@ -66,14 +66,14 @@ export namespace SpotlightCreateEntries {
             const vendor = info.vendor.length > 0 ? ` · ${info.vendor}` : ""
             switch (WclapDescriber.kindOf(info)) {
                 case "instrument":
-                    return [create(`Create WebCLAP · ${name}`, [name, "WebCLAP"], [info.vendor], IconSymbol.WebClap,
-                        `WebCLAP Instrument${vendor}`, Group.Plugin, Option.None, () => SpotlightCreate.wclap(service, wclap))]
+                    return [create(`Create ${name}`, [name, "WebCLAP"], [info.vendor], IconSymbol.WebClap,
+                        `Instrument${vendor}`, Group.Plugin, Option.None, () => SpotlightCreate.wclap(service, wclap))]
                 case "audio-effect":
-                    return [create(`Create WebCLAP · ${name}`, [name, "WebCLAP"], [info.vendor], IconSymbol.WebClap,
-                        `WebCLAP Effect${vendor}`, Group.Plugin, blocked("audio"), () => SpotlightCreate.wclap(service, wclap))]
+                    return [create(`Create ${name}`, [name, "WebCLAP"], [info.vendor], IconSymbol.WebClap,
+                        `Effect${vendor}`, Group.Plugin, blocked("audio"), () => SpotlightCreate.wclap(service, wclap))]
                 case "note-effect":
-                    return [create(`Create WebCLAP · ${name}`, [name, "WebCLAP"], [info.vendor], IconSymbol.WebClap,
-                        `WebCLAP Note Effect${vendor}`, Group.Plugin, blocked("midi"), () => SpotlightCreate.wclap(service, wclap))]
+                    return [create(`Create ${name}`, [name, "WebCLAP"], [info.vendor], IconSymbol.WebClap,
+                        `Note Effect${vendor}`, Group.Plugin, blocked("midi"), () => SpotlightCreate.wclap(service, wclap))]
             }
         })
         const childrenOf = (factory: DeviceFactory): ReadonlyArray<SpotlightEntry> =>

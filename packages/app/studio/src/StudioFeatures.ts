@@ -1,7 +1,10 @@
 export namespace StudioFeatures {
     // set one to true to bring the hidden feature back
     export const liveRooms: boolean = false
+    // the loader for a user's own bundles, needs a separate origin for the plugin pages (VITE_WCLAP_ORIGIN)
     export const webclap: boolean = false
+    // the effect plugins shipped in public/library
+    export const pluginLibrary: boolean = true
     export const community: boolean = false
     export const tour: boolean = false
     export const modulation: boolean = false
@@ -17,9 +20,7 @@ export namespace StudioFeatures {
 
     const HiddenDevices: ReadonlySet<string> = new Set([
         "Apparat", "Werkstatt", "Spielwerk",
-        "InstrumentComposite", "MIDIOutput",
-        "AudioEffectComposite", "StereoComposite", "MidSideComposite", "FrequencySplit", "AudioFxBundler", "Sink",
-        "MidiFxBundler", "Euclid", "NoteFilter", "Zeitgeist"
+        "InstrumentComposite", "MIDIOutput"
     ])
 
     const WebClapDevices: ReadonlySet<string> = new Set(["Wclap", "WclapMidi"])

@@ -62,16 +62,20 @@ export namespace ChainPresets {
         const {project} = service
         if (preset.type === "recipe") {
             const {recipe} = preset
-            const {status, error} = await Promises.tryCatch(PluginLoader.ensure(PluginLoader.idsOf(ChainRecipes.boxNamesOf(recipe))))
-            if (status === "rejected") {
-                console.warn(error)
+            const loaded = await Promises.tryCatch(Promise.all([
+                ChainRecipes.loadSamples(service.sampleService, recipe),
+                PluginLoader.ensure(PluginLoader.idsOf(ChainRecipes.boxNamesOf(recipe)))
+            ]))
+            if (loaded.status === "rejected") {
+                console.warn(loaded.error)
                 RuntimeNotifier.notify({message: "Cannot load the effects of this preset.", icon: "Warning"})
                 return
             }
             if (!unit.box.isAttached()) {return}
+            const [samples] = loaded.value
             project.editing.modify(() => {
                 Devices.deleteEffectDevices(effectsOf(unit))
-                ChainRecipes.insert(project, unit, recipe, 0)
+                ChainRecipes.insert(project, unit, recipe, samples, 0)
             })
             remember(unit, preset.name)
             return

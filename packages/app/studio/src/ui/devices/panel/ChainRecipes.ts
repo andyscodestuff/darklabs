@@ -1,18 +1,35 @@
-import {asDefined, asInstanceOf, int, isDefined, isInstanceOf, panic} from "@opendaw/lib-std"
-import {BooleanField, Box, Field, Float32Field, Int32Field, ObjectField, StringField} from "@opendaw/lib-box"
+import {asDefined, asInstanceOf, int, isDefined, isInstanceOf, panic, UUID} from "@opendaw/lib-std"
+import {BooleanField, Box, Field, Float32Field, Int32Field, ObjectField, PointerField, StringField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
-import {AudioEffectCompositeCellBox, FrequencySplitBox} from "@opendaw/studio-boxes"
-import {EffectFactories, Project} from "@opendaw/studio-core"
-import {AudioUnitBoxAdapter} from "@opendaw/studio-adapters"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFileBox} from "@opendaw/studio-boxes"
+import {EffectFactories, Project, SampleService} from "@opendaw/studio-core"
+import {AudioUnitBoxAdapter, Sample} from "@opendaw/studio-adapters"
 
 export type RecipeValue = number | boolean | string
 
 export type RecipeEffect = {
     key: EffectFactories.AudioEffectKeys
     values: Readonly<Record<string, RecipeValue>>
-    // the effects of each band of a frequency split, as many bands as listed
-    bands?: ReadonlyArray<ReadonlyArray<RecipeEffect>>
+    // the parallel chains of an FX composite
+    cells?: ReadonlyArray<RecipeCell>
+    // names this effect for the sideChain of a later one
+    id?: string
+    sideChain?: string
+    // the impulse response of a convolver
+    impulse?: RecipeImpulse
 }
+
+export type RecipeCell = {
+    gain?: number
+    effects: ReadonlyArray<RecipeEffect>
+}
+
+export type RecipeImpulse = {
+    name: string
+    url: string
+}
+
+export type RecipeSamples = ReadonlyMap<string, Sample>
 
 export type ChainRecipe = {
     name: string
@@ -22,12 +39,38 @@ export type ChainRecipe = {
 export namespace ChainRecipes {
     export const All: ReadonlyArray<ChainRecipe> = [
         {
+            // measured against exports of the BandLab chain, see plans/darklabs-reskin.md
             name: "SWG MAIN", effects: [
-                {key: "Compressor", values: {label: "DIGI Comp", threshold: -29, ratio: 3.1, knee: 11, attack: 0, release: 300}},
-                {key: "Gate", values: {label: "Noise Gate", threshold: -48.5, attack: 5, release: 200}},
                 {
-                    key: "FrequencySplit", values: {label: "DeEsser", crossover1: 6392},
-                    bands: [[], [{key: "Compressor", values: {threshold: -13.8, ratio: 2.5, knee: 6, attack: 1, release: 60, automakeup: false}}]]
+                    key: "Compressor", values: {
+                        label: "DIGI Comp", threshold: -15.08, ratio: 2.95, knee: 5.25, attack: 0.02, release: 79.5, makeup: 6.02, automakeup: false
+                    }
+                },
+                {
+                    key: "AudioEffectComposite", values: {label: "Noise Gate"},
+                    cells: [{
+                        effects: [
+                            {key: "Gate", values: {threshold: -48.5, attack: 17.5, hold: 33, release: 200}},
+                            {key: "Gate", values: {threshold: -42, attack: 2.7, hold: 19, release: 31, floor: -4.24}},
+                            {key: "Gate", values: {threshold: -36.1, attack: 2.7, hold: 19, release: 31, floor: -4.55}}
+                        ]
+                    }]
+                },
+                {
+                    // the silent first cell only feeds the detector of the second
+                    key: "AudioEffectComposite", values: {label: "DeEsser"},
+                    cells: [
+                        {
+                            gain: Number.NEGATIVE_INFINITY,
+                            effects: [{key: "Revamp", id: "detector", values: {label: "Detector", "highPass/enabled": true, "highPass/frequency": 7385, "highPass/order": 0, "highPass/q": 0.612}}]
+                        },
+                        {
+                            effects: [{
+                                key: "Compressor", sideChain: "detector",
+                                values: {threshold: -39.3, ratio: 24, knee: 0, attack: 5.87, release: 28.6, automakeup: false, mix: 0.794}
+                            }]
+                        }
+                    ]
                 },
                 {
                     key: "Revamp", values: {
@@ -38,23 +81,41 @@ export namespace ChainRecipes {
                     }
                 },
                 {
-                    key: "Delay", values: {
-                        label: "D-Delay", delayMusical: 0, delayMillis: 390, preSyncTimeLeft: 0, preSyncTimeRight: 0,
-                        feedback: 0, cross: 0, filter: 0.79, lfoDepth: 0, dry: 0, wet: -21.5
+                    key: "AudioEffectComposite", values: {label: "D-Delay"},
+                    cells: [
+                        {effects: [{key: "StereoTool", values: {volume: 3.78}}]},
+                        {
+                            effects: [
+                                {
+                                    key: "Delay", values: {
+                                        delayMusical: 0, delayMillis: 375.8, preSyncTimeLeft: 0, preMillisTimeLeft: 0.4, preSyncTimeRight: 0,
+                                        feedback: 0, cross: 0, lfoDepth: 0, dry: Number.NEGATIVE_INFINITY, wet: -17.4
+                                    }
+                                },
+                                {
+                                    key: "Revamp", values: {
+                                        "highPass/enabled": true, "highPass/frequency": 81, "highPass/order": 0, "highPass/q": 0.134,
+                                        "lowPass/enabled": true, "lowPass/frequency": 6796, "lowPass/order": 0, "lowPass/q": 0.16
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    key: "Revamp", values: {
+                        label: "Graphic EQ", "highPass/enabled": false,
+                        "lowShelf/enabled": true, "lowShelf/frequency": 560, "lowShelf/gain": -0.614,
+                        "lowBell/enabled": true, "lowBell/frequency": 116.2, "lowBell/gain": -5.932, "lowBell/q": 0.314,
+                        "midBell/enabled": true, "midBell/frequency": 755.7, "midBell/gain": -10.216, "midBell/q": 0.35,
+                        "highBell/enabled": true, "highBell/frequency": 16000, "highBell/gain": -1.584, "highBell/q": 0.263,
+                        "highShelf/enabled": true, "highShelf/frequency": 13927, "highShelf/gain": -0.679
                     }
                 },
                 {
-                    // the seven sliders of the graphic EQ, fitted to five bands
-                    key: "Revamp", values: {
-                        label: "Graphic EQ", "highPass/enabled": false,
-                        "lowShelf/enabled": true, "lowShelf/frequency": 585, "lowShelf/gain": 0.33,
-                        "lowBell/enabled": true, "lowBell/frequency": 103, "lowBell/gain": -4.65, "lowBell/q": 1.1,
-                        "midBell/enabled": true, "midBell/frequency": 1357, "midBell/gain": -5.89, "midBell/q": 0.213,
-                        "highBell/enabled": true, "highBell/frequency": 3116, "highBell/gain": 6.92, "highBell/q": 0.927,
-                        "highShelf/enabled": true, "highShelf/frequency": 7625, "highShelf/gain": 0.34
-                    }
-                },
-                {key: "Reverb", values: {label: "Studio Reverb", decay: 0.26, damp: 0.83, dry: -2.2, wet: -13.2}}
+                    key: "Convolver", impulse: {name: "SWG Room", url: "/impulses/swg-room.wav"},
+                    values: {label: "Studio Reverb", normalize: false, wet: 0, dry: -1.01}
+                }
             ]
         },
         {
@@ -121,27 +182,63 @@ export namespace ChainRecipes {
         }
     }
 
-    const fillBands = (project: Project, split: FrequencySplitBox, bands: ReadonlyArray<ReadonlyArray<RecipeEffect>>): void => {
-        const cells = split.entries.pointerHub.incoming()
-            .map(({box}) => asInstanceOf(box, AudioEffectCompositeCellBox))
-            .toSorted((left, right) => left.index.getValue() - right.index.getValue())
-        // not setFrequencySplitBandCount: its adapters fail on a split created in the same transaction
-        cells.slice(bands.length).forEach(cell => cell.delete())
-        bands.forEach((effects, index) => insertAll(project, cells[index].audioEffects, effects, 0))
+    const pointerOf = (box: Box, pointerType: Pointers): PointerField => {
+        const field = findField(box, pointerType === Pointers.SideChain ? "sideChain" : "file")
+        return isInstanceOf(field, PointerField) ? field : panic(`${box.name}: '${field.fieldName}' is no pointer`)
     }
 
-    const insertAll = (project: Project, host: Field<Pointers.AudioEffectHost>, effects: ReadonlyArray<RecipeEffect>, startIndex: int): void =>
-        effects.forEach(({key, values, bands}, index) => {
+    const fileOf = ({boxGraph}: Project, {uuid: uuidAsString, name, duration}: Sample): AudioFileBox => {
+        const uuid = UUID.parse(uuidAsString)
+        return boxGraph.findBox<AudioFileBox>(uuid).unwrapOrElse(() => AudioFileBox.create(boxGraph, uuid, box => {
+            box.fileName.setValue(name)
+            box.endInSeconds.setValue(duration)
+        }))
+    }
+
+    const insertAll = (project: Project,
+                       samples: RecipeSamples,
+                       named: Map<string, Box>,
+                       host: Field<Pointers.AudioEffectHost>,
+                       effects: ReadonlyArray<RecipeEffect>,
+                       startIndex: int): void =>
+        effects.forEach(({key, values, cells, id, sideChain, impulse}, index) => {
             const box = EffectFactories.AudioNamed[key].create(project, host, startIndex + index)
             Object.entries(values).forEach(([path, value]) => write(findField(box, path), value))
-            if (isDefined(bands)) {fillBands(project, asInstanceOf(box, FrequencySplitBox), bands)}
+            if (isDefined(id)) {named.set(id, box)}
+            if (isDefined(sideChain)) {
+                pointerOf(box, Pointers.SideChain).refer(asDefined(named.get(sideChain), `No effect '${sideChain}'`))
+            }
+            if (isDefined(impulse)) {
+                const sample = asDefined(samples.get(impulse.url), `No sample '${impulse.url}'`)
+                pointerOf(box, Pointers.AudioFile).refer(fileOf(project, sample))
+            }
+            cells?.forEach(({gain, effects}, cellIndex) => {
+                const {entries} = asInstanceOf(box, AudioEffectCompositeBox)
+                const cell = AudioEffectCompositeCellBox.create(project.boxGraph, UUID.generate(), cell => {
+                    cell.composite.refer(entries)
+                    cell.index.setValue(cellIndex)
+                    cell.gain.setValue(gain ?? 0.0)
+                })
+                insertAll(project, samples, named, cell.audioEffects, effects, 0)
+            })
         })
 
-    const boxNames = (effects: ReadonlyArray<RecipeEffect>): ReadonlyArray<string> => effects.flatMap(({key, bands}) =>
-        [EffectFactories.AudioNamed[key].boxName, ...(bands ?? []).flatMap(boxNames)])
+    const flatten = (effects: ReadonlyArray<RecipeEffect>): ReadonlyArray<RecipeEffect> => effects.flatMap(effect =>
+        [effect, ...(effect.cells ?? []).flatMap(cell => flatten(cell.effects))])
 
-    export const boxNamesOf = ({effects}: ChainRecipe): ReadonlyArray<string> => boxNames(effects)
+    export const boxNamesOf = ({effects}: ChainRecipe): ReadonlyArray<string> =>
+        flatten(effects).map(({key}) => EffectFactories.AudioNamed[key].boxName)
 
-    export const insert = (project: Project, unit: AudioUnitBoxAdapter, recipe: ChainRecipe, startIndex: int): void =>
-        insertAll(project, unit.box.audioEffects, recipe.effects, startIndex)
+    // the samples a recipe needs, to be loaded before the transaction that inserts it
+    export const loadSamples = async (sampleService: SampleService, {effects}: ChainRecipe): Promise<RecipeSamples> =>
+        new Map(await Promise.all(flatten(effects).flatMap(({impulse}) => isDefined(impulse) ? [impulse] : [])
+            .map(async ({name, url}): Promise<[string, Sample]> => {
+                const response = await fetch(url)
+                if (!response.ok) {return panic(`Cannot load '${url}' (${response.status})`)}
+                // bpm 0 is 'unknown' and skips the tempo detection
+                return [url, await sampleService.importFile({name, bpm: 0, arrayBuffer: await response.arrayBuffer()})]
+            })))
+
+    export const insert = (project: Project, unit: AudioUnitBoxAdapter, recipe: ChainRecipe, samples: RecipeSamples, startIndex: int): void =>
+        insertAll(project, samples, new Map<string, Box>(), unit.box.audioEffects, recipe.effects, startIndex)
 }

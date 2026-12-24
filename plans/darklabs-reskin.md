@@ -21,11 +21,17 @@ openDAW's server only answers its own sites, so the effect plugins (WebCLAP) and
 
 ## SWG MAIN preset
 
-The founder's BandLab chain in `ChainRecipes`, one card per effect. Read off the screenshot: gate, de-esser threshold and frequency, reverb mix, size and tone. Estimated from the knob angles: compressor, delay, both equalizers.
+The founder's BandLab chain in `ChainRecipes`, one card per effect. A 65 s test signal (impulses, sweeps, level steps, bursts, pink noise) was exported from BandLab once per effect and once through the whole chain. The settings are fitted to those exports.
 
-- DeEsser is a two-band `FrequencySplit` at 6392 Hz with a compressor on the upper band. Narrow bands do not work: the split is subtractive, neighbouring bands cancel and the tone gets louder.
-- Graphic EQ is the 7-band curve fitted to the 5 bands of Revamp (0.3 dB off on average, 1 dB at most).
-- EQ3-M is loaded switched off, as in the original.
+- DIGI Comp is a fast peak compressor: 3:1 at -15 dB with 6 dB makeup.
+- Noise Gate has no hard edge, it fades in from -48.5 to about -34 dB. Three gates in series follow it in steps, about 1 dB off.
+- DeEsser turns the whole signal down, not only the highs. The compressor listens to a silent, high-passed cell.
+- D-Delay raises the dry signal by 3.8 dB, a cell with a Stereo Tool does this. The echo is one quiet, band-limited repeat at 376 ms.
+- Graphic EQ fits into one Revamp within 0.1 dB.
+- Studio Reverb is a Convolver with the measured response, `public/impulses/swg-room.wav`.
+- EQ3-M is loaded switched off, as in the original, and is not measured.
+
+Exports of our chain from a 48 kHz file stay within about 0.6 dB of BandLab in level and tone, the gate region within 1.5 dB. A 44.1 kHz WAV loses about 2.4 dB above 9 kHz, with or without effects: the region player interpolates linearly to the 48 kHz engine.
 
 ## Acceptance test
 

@@ -33,3 +33,5 @@ packages/app/studio/.env
 /tmp/
 /packages/studio/docs/scripting/
 /packages/studio/docs/plugins/
+
+/dist-pages

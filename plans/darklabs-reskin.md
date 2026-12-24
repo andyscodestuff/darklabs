@@ -23,4 +23,9 @@ Goal: a simple browser studio on top of the openDAW engine. Frontend and feature
 
 - Own server for samples, soundfonts, presets and live rooms (still openDAW's addresses).
 - Accounts and cloud saves.
-- `ImprintPage` and `PrivacyPage` still describe openDAW and need the operator's own details before going public.
+- Contact details of the operator on `ImprintPage` and `PrivacyPage`.
+- SoundCloud upload uses openDAW's app and server, it needs its own registration.
+
+## Hosting on Cloudflare Pages
+
+`npm run build`, then `npm run pages`. Upload `dist-pages`. The script writes the isolation headers, gzips the onnx runtime (Pages takes no file above 25 MiB) and asks search engines to stay out (`X-Robots-Tag`), remove that line for the launch.

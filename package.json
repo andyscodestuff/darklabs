@@ -7,6 +7,7 @@
     "node": ">=23"
   },
   "scripts": {
+    "pages": "node ./scripts/pages.mjs",
     "cert": "bash ./scripts/cert.sh",
     "clean": "bash ./scripts/clean.sh",
     "build": "turbo build --output-logs=full",

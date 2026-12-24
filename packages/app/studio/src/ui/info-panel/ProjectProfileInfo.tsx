@@ -15,6 +15,7 @@ import {Cover} from "./Cover"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Button} from "@opendaw/plugin-ui"
 import {Colors} from "@opendaw/studio-enums"
+import {StudioFeatures} from "@/StudioFeatures"
 import {PublishMusic} from "@/ui/info-panel/PublishMusic"
 import {PublishProject} from "@/community/PublishProject"
 import {CommunityConnection} from "@/community/CommunityConnection"
@@ -121,64 +122,66 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
             <label info="Maximum 512 characters">{inputDescription}</label>
             <div className="label">Cover</div>
             <Cover lifecycle={lifecycle} model={coverModel}/>
-            <div className="experimental-section" style={{display: "contents"}}>
-                <div className="label"/>
-                <div style={{display: "flex", flexDirection: "column", rowGap: "1em"}}>
-                    <div>
-                        Publish your music to <a href="https://music.opendaw.studio"
-                                                 style={{color: Colors.purple}}
-                                                 target="music.opendaw.studio">our music
-                        page</a>
-                    </div>
-                    <div style={{display: "flex", columnGap: "1em"}}>
-                        <Button lifecycle={lifecycle}
-                                onClick={async () => {
-                                    storeInputs()
-                                    const approved = await RuntimeNotifier.approve({
-                                        headline: "Publish Your Music",
-                                        message: `Ensure all samples, soundfonts, and images are cleared of copyright.
-                                    Publishing makes your entire track visible to everyone.
-                                    Prepare proper metadata and upload a cover before starting.
+            {StudioFeatures.community && (
+                <div className="experimental-section" style={{display: "contents"}}>
+                    <div className="label"/>
+                    <div style={{display: "flex", flexDirection: "column", rowGap: "1em"}}>
+                        <div>
+                            Publish your music to <a href="https://music.opendaw.studio"
+                                                     style={{color: Colors.purple}}
+                                                     target="music.opendaw.studio">our music
+                            page</a>
+                        </div>
+                        <div style={{display: "flex", columnGap: "1em"}}>
+                            <Button lifecycle={lifecycle}
+                                    onClick={async () => {
+                                        storeInputs()
+                                        const approved = await RuntimeNotifier.approve({
+                                            headline: "Publish Your Music",
+                                            message: `Ensure all samples, soundfonts, and images are cleared of copyright.
+                                        Publishing makes your entire track visible to everyone.
+                                        Prepare proper metadata and upload a cover before starting.
                                     
-                                    You are responsible for all content you share.
+                                        You are responsible for all content you share.
                                     
-                                    All music is then published under CC BY-NC-SA 4.0`
-                                    })
-                                    if (!approved) {return}
-                                    const saveResult = await Promises.tryCatch(profile.save())
-                                    if (saveResult.status === "rejected") {
-                                        return RuntimeNotifier.info({
-                                            headline: "Problem",
-                                            message: String(saveResult.error)
+                                        All music is then published under CC BY-NC-SA 4.0`
                                         })
-                                    }
-                                    const progressValue = new DefaultObservableValue(0.0)
-                                    const dialog = RuntimeNotifier.progress({
-                                        headline: "Publishing Music",
-                                        progress: progressValue
-                                    })
-                                    const {status, error} = await Promises.tryCatch(PublishMusic
-                                        .publishMusic(profile,
-                                            progress => progressValue.setValue(progress),
-                                            message => dialog.message = message))
-                                    dialog.terminate()
-                                    if (status === "rejected") {
-                                        return await RuntimeNotifier.info({
-                                            headline: "Could not publish",
-                                            message: String(error)
+                                        if (!approved) {return}
+                                        const saveResult = await Promises.tryCatch(profile.save())
+                                        if (saveResult.status === "rejected") {
+                                            return RuntimeNotifier.info({
+                                                headline: "Problem",
+                                                message: String(saveResult.error)
+                                            })
+                                        }
+                                        const progressValue = new DefaultObservableValue(0.0)
+                                        const dialog = RuntimeNotifier.progress({
+                                            headline: "Publishing Music",
+                                            progress: progressValue
                                         })
-                                    }
-                                    unpublishButton.classList.toggle("hidden", isUndefined(meta.radioToken))
-                                    buttonPublishText.textContent = isDefined(meta.radioToken) ? "Republish" : "Publish"
-                                    RuntimeNotifier.notify({message: "Publish complete", icon: "Checkbox"})
-                                }}
-                                appearance={{framed: true, color: Colors.purple}}>
-                            {buttonPublishText}
-                        </Button>
-                        {unpublishButton}
+                                        const {status, error} = await Promises.tryCatch(PublishMusic
+                                            .publishMusic(profile,
+                                                progress => progressValue.setValue(progress),
+                                                message => dialog.message = message))
+                                        dialog.terminate()
+                                        if (status === "rejected") {
+                                            return await RuntimeNotifier.info({
+                                                headline: "Could not publish",
+                                                message: String(error)
+                                            })
+                                        }
+                                        unpublishButton.classList.toggle("hidden", isUndefined(meta.radioToken))
+                                        buttonPublishText.textContent = isDefined(meta.radioToken) ? "Republish" : "Publish"
+                                        RuntimeNotifier.notify({message: "Publish complete", icon: "Checkbox"})
+                                    }}
+                                    appearance={{framed: true, color: Colors.purple}}>
+                                {buttonPublishText}
+                            </Button>
+                            {unpublishButton}
+                        </div>
                     </div>
                 </div>
-            </div>
+            )}
             <div className="label">Upload</div>
             <div className="upload">
                 {!location.origin.includes("dev.opendaw.studio") && (

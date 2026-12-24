@@ -52,6 +52,14 @@ component
         font-size: 0.75rem
         font-weight: 600
         color: var(--color-bright)
+        position: relative
+        z-index: 1
+        pointer-events: auto
+        cursor: pointer
+
+        &:hover
+          border-color: var(--color-bright)
+          background-color: var(--color-panel-background)
 
         > svg
           font-size: 1.125rem

@@ -53,14 +53,13 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
     const {range} = service.timeline
     const {editing, boxGraph, rootBoxAdapter, userEditingManager, boxAdapters, api} = service.project
     const scrollModel = new ScrollModel()
-    const extra: HTMLElement = (
-        <div className="extra">
-            <div className="drop-zone">
-                <Icon symbol={IconSymbol.DropMusic}/>
-                <span>Drop a loop or an audio file</span>
-            </div>
+    const dropZone: HTMLElement = (
+        <div className="drop-zone">
+            <Icon symbol={IconSymbol.DropMusic}/>
+            <span>Drop a loop or an audio file</span>
         </div>
     )
+    const extra: HTMLElement = <div className="extra">{dropZone}</div>
     const scroller: HTMLElement = <Scroller lifecycle={lifecycle} model={scrollModel} floating/>
     const scrollContainer: HTMLElement = (
         <div className="scrollable">
@@ -118,6 +117,7 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
                          manager={manager}
                          scrollModel={scrollModel}
                          scrollContainer={scrollContainer}
+                         dropZone={dropZone}
                          range={range}/>
             {scrollContainer}
             {scroller}

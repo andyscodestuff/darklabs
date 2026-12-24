@@ -1,4 +1,4 @@
-import {Nullable, Option, panic, Provider, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Nullable, Option, panic, Procedure, Provider, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioFileBox} from "@opendaw/studio-boxes"
 import {InstrumentFactories, Sample, TrackBoxAdapter, TrackType} from "@opendaw/studio-adapters"
@@ -8,13 +8,14 @@ import {AnyDragData} from "@/ui/AnyDragData.ts"
 import {StudioService} from "@/service/StudioService"
 import {RegionCaptureTarget} from "./regions/RegionCapturing"
 
-export type CreateParameters = {
-    event: DragEvent
+export type PlaceParameters = {
     trackBoxAdapter: TrackBoxAdapter
     audioFileBox: AudioFileBox
     sample: Sample
     type: "sample" | "file"
 }
+
+export type CreateParameters = PlaceParameters & { event: DragEvent }
 
 export type ResolvedSampleDrop = {
     sample: Sample
@@ -104,7 +105,10 @@ export abstract class TimelineDragAndDrop<T extends (ClipCaptureTarget | RegionC
     async drop(event: DragEvent, data: AnyDragData) {
         const optDrop = this.canDrop(event, data)
         if (optDrop.isEmpty()) {return}
-        const drop = optDrop.unwrap()
+        await this.place(data, optDrop.unwrap(), parameters => this.handleSample({event, ...parameters}))
+    }
+
+    protected async place(data: AnyDragData, drop: T | "instrument", create: Procedure<PlaceParameters>): Promise<void> {
         const project = this.project
         const {boxAdapters, editing, api} = project
         const resolved = await TimelineDragAndDrop.resolveSamples(this.#service, data)
@@ -120,7 +124,7 @@ export abstract class TimelineDragAndDrop<T extends (ClipCaptureTarget | RegionC
         }
         editing.modify(() => resolved.forEach(({sample, type: sampleType, audioFileBoxFactory}, index) =>
             (index === 0 ? targetTrack(sample.name) : Option.wrap(createTapeTrack(sample.name))).ifSome(trackBoxAdapter =>
-                this.handleSample({event, trackBoxAdapter, audioFileBox: audioFileBoxFactory(), sample, type: sampleType}))))
+                create({trackBoxAdapter, audioFileBox: audioFileBoxFactory(), sample, type: sampleType}))))
     }
 
     abstract handleSample({event, trackBoxAdapter, audioFileBox, sample}: CreateParameters): void

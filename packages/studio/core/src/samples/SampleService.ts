@@ -6,7 +6,6 @@ import {SamplePeaks} from "@opendaw/lib-fusion"
 import {AudioFileBox} from "@opendaw/studio-boxes"
 import {BpmDetector, Sample, SampleMetaData} from "@opendaw/studio-adapters"
 import {AssetService} from "../AssetService"
-import {FilePickerAcceptTypes} from "../FilePickerAcceptTypes"
 import {WavFile} from "@opendaw/lib-dsp"
 import {Workers} from "../Workers"
 import {SampleStorage} from "./SampleStorage"
@@ -17,10 +16,17 @@ export class SampleService extends AssetService<Sample, AudioData> {
     static readonly AudioExtensions: ReadonlySet<string> = new Set(
         ["wav", "wave", "aif", "aiff", "aifc", "mp3", "ogg", "oga", "opus", "flac", "m4a", "aac", "webm", "weba"])
 
+    static readonly AudioFiles: FilePickerOptions = {
+        types: [{
+            description: "audio file",
+            accept: {"audio/*": Array.from(SampleService.AudioExtensions, extension => `.${extension}` as const)}
+        }]
+    }
+
     protected readonly namePlural: string = "Samples"
     protected readonly nameSingular: string = "Sample"
     protected readonly boxType: Class<Box> = AudioFileBox
-    protected readonly filePickerOptions: FilePickerOptions = FilePickerAcceptTypes.WavFiles
+    protected readonly filePickerOptions: FilePickerOptions = SampleService.AudioFiles
 
     constructor(readonly audioContext: AudioContext, readonly bpmDetector: BpmDetector) {super()}
 

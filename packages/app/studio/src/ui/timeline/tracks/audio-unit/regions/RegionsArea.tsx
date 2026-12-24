@@ -2,7 +2,7 @@ import css from "./RegionsArea.sass?inline"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {TourAnchors} from "@/ui/tour/TourAnchors"
 import {firstTrackRect} from "@/ui/timeline/tracks/audio-unit/FirstTrackRect"
-import {DefaultObservableValue, Lifecycle, Nullable, Terminator} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, Lifecycle, Nullable, RuntimeNotifier, Terminator} from "@opendaw/lib-std"
 import {TimeSelectionOverlay} from "@/ui/timeline/tracks/audio-unit/regions/TimeSelectionOverlay"
 import {RegionPointerTool} from "@/ui/timeline/tracks/audio-unit/regions/RegionPointerTool"
 import {TimeSelectionTool} from "@/ui/timeline/tracks/audio-unit/regions/TimeSelectionTool"
@@ -19,12 +19,13 @@ import {RegionCaptureTarget, RegionCapturing} from "@/ui/timeline/tracks/audio-u
 import {StudioService} from "@/service/StudioService.ts"
 import {ScrollModel} from "@/ui/components/ScrollModel.ts"
 import {RegionDragAndDrop} from "@/ui/timeline/tracks/audio-unit/regions/RegionDragAndDrop.ts"
-import {Events, Html, ShortcutManager} from "@opendaw/lib-dom"
+import {Promises} from "@opendaw/lib-runtime"
+import {Events, Files, Html, ShortcutManager} from "@opendaw/lib-dom"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {WheelAxis} from "@/ui/timeline/WheelAxis"
 import {Dialogs} from "@/ui/components/dialogs"
-import {ElementCapturing, TimelineRange} from "@opendaw/studio-core"
+import {ElementCapturing, SampleService, TimelineRange} from "@opendaw/studio-core"
 import {RegionsShortcuts} from "@/ui/shortcuts/RegionsShortcuts"
 import {WheelScaling} from "@/ui/timeline/WheelScaling"
 import {moveByWheelPixels} from "@/ui/timeline/editors/WheelScroll"
@@ -38,10 +39,11 @@ type Construct = {
     manager: TracksManager
     scrollModel: ScrollModel
     scrollContainer: HTMLElement
+    dropZone: HTMLElement
     range: TimelineRange
 }
 
-export const RegionsArea = ({lifecycle, service, manager, scrollModel, scrollContainer, range}: Construct) => {
+export const RegionsArea = ({lifecycle, service, manager, scrollModel, scrollContainer, dropZone, range}: Construct) => {
     const {project, timeline} = service
     const {snapping, tool, timeSelection} = timeline
     const {regionSelection, audioUnitFreeze} = project
@@ -57,6 +59,54 @@ export const RegionsArea = ({lifecycle, service, manager, scrollModel, scrollCon
     const capturing: ElementCapturing<RegionCaptureTarget> = RegionCapturing.create(element, manager, range, audioUnitFreeze)
     const regionLocator = createRegionLocator(manager, range, regionSelection, audioUnitFreeze)
     const dragAndDrop = new RegionDragAndDrop(service, capturing, timeline.snapping)
+    const dropTarget: DragAndDrop.Process = {
+        drag: (event: DragEvent, data: AnyDragData): boolean => {
+            const option = dragAndDrop.canDrop(event, data)
+            if (option.isEmpty()) {
+                markerPosition.setValue(null)
+                return false
+            }
+            const rect = element.getBoundingClientRect()
+            const position = snapping.xToUnitFloor(event.clientX - rect.left)
+            markerPosition.setValue(Math.max(0, position))
+            return true
+        },
+        drop: (event: DragEvent, data: AnyDragData) => {
+            const dialog = Dialogs.processMonolog("Import Sample")
+            dragAndDrop.drop(event, data).finally(() => dialog.close())
+        },
+        enter: (_allowDrop: boolean) => {},
+        leave: () => markerPosition.setValue(null)
+    }
+    const onWheel = (event: WheelEvent): void => {
+        if (event.ctrlKey || event.shiftKey) {
+            event.preventDefault()
+            event.stopPropagation()
+            WheelScaling.apply(element, range, event)
+        } else if (event.altKey) {
+            event.preventDefault()
+            event.stopPropagation()
+            moveByWheelPixels(range, event)
+        } else {
+            if (WheelAxis.of(event) === "horizontal") {
+                event.preventDefault()
+                event.stopPropagation()
+                range.moveBy(WheelScrolling.x(event) * 0.0003)
+            }
+        }
+    }
+    const importAtPlayhead = async (): Promise<void> => {
+        const {status, value: files, error} = await Promises.tryCatch(Files.open({...SampleService.AudioFiles, multiple: true}))
+        if (status === "rejected") {
+            if (Errors.isAbort(error)) {return}
+            console.warn(error)
+            RuntimeNotifier.notify({message: "Could not open the file.", icon: "Warning"})
+            return
+        }
+        const dialog = Dialogs.processMonolog("Import Sample")
+        return dragAndDrop.importFiles(files, Math.max(snapping.floor(project.engine.position.getValue()), 0))
+            .finally(() => dialog.close())
+    }
     const shortcuts = ShortcutManager.get().createContext(element, "Regions")
     const context: RegionsToolContext = {service, manager, scrollContainer, range, element, capturing, regionLocator, shortcuts, markerPosition}
     const toolLifecycle = lifecycle.own(new Terminator())
@@ -81,42 +131,11 @@ export const RegionsArea = ({lifecycle, service, manager, scrollModel, scrollCon
                 return ({xMin: left, xMax: right, yMin: top, yMax: bottom})
             }, padding: Config.AutoScrollPadding, dragPadding: Config.AutoScrollDragPadding
         }),
-        DragAndDrop.installTarget(element, {
-            drag: (event: DragEvent, data: AnyDragData): boolean => {
-                const option = dragAndDrop.canDrop(event, data)
-                if (option.isEmpty()) {
-                    markerPosition.setValue(null)
-                    return false
-                }
-                const rect = element.getBoundingClientRect()
-                const position = snapping.xToUnitFloor(event.clientX - rect.left)
-                markerPosition.setValue(Math.max(0, position))
-                return true
-            },
-            drop: (event: DragEvent, data: AnyDragData) => {
-                const dialog = Dialogs.processMonolog("Import Sample")
-                dragAndDrop.drop(event, data).finally(() => dialog.close())
-            },
-            enter: (_allowDrop: boolean) => {},
-            leave: () => markerPosition.setValue(null)
-        }),
-        Events.subscribe(element, "wheel", (event: WheelEvent) => {
-            if (event.ctrlKey || event.shiftKey) {
-                event.preventDefault()
-                event.stopPropagation()
-                WheelScaling.apply(element, range, event)
-            } else if (event.altKey) {
-                event.preventDefault()
-                event.stopPropagation()
-                moveByWheelPixels(range, event)
-            } else {
-                if (WheelAxis.of(event) === "horizontal") {
-                    event.preventDefault()
-                    event.stopPropagation()
-                    range.moveBy(WheelScrolling.x(event) * 0.0003)
-                }
-            }
-        }, {passive: false}),
+        DragAndDrop.installTarget(element, dropTarget),
+        DragAndDrop.installTarget(dropZone, dropTarget),
+        Events.subscribe(element, "wheel", onWheel, {passive: false}),
+        Events.subscribe(dropZone, "wheel", onWheel, {passive: false}),
+        Events.subscribe(dropZone, "click", () => importAtPlayhead()),
         tool.catchupAndSubscribe(owner => {
             toolLifecycle.terminate()
             if (owner.getValue() !== "time-selection") {timeSelection.clear()}

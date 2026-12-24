@@ -29,8 +29,8 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
              onConnect={scroll => lifecycle.own(installScrollbars(scroll, {autoHide: false}))}>
             <div className="intro">
                 <header className="hero">
-                    <h1>Darklabs</h1>
-                    <div className="tagline">Make music in your browser</div>
+                    <h1>DARKLABS <span className="byline">by Dark Matter</span></h1>
+                    <div className="tagline">Open-source alternative to Bandlab</div>
                 </header>
                 <ActionButtons lifecycle={lifecycle} service={service}/>
             </div>
@@ -63,6 +63,7 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
                 </Frag>
             )}
             <div className="credits">
+                <span>Built by bajaswg for SWG Media</span>
                 <span>
                     Built on <a href="https://github.com/andremichelle/openDAW" target="_blank">openDAW</a> by André Michelle
                     and contributors

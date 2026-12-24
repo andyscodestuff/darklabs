@@ -15,6 +15,8 @@ import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
+import {ChainRecipes} from "@/ui/devices/panel/ChainRecipes"
+import {SwgEffect, SwgEffects} from "@/ui/devices/panel/SwgEffects"
 import {StudioFeatures} from "@/StudioFeatures"
 
 // a device, preset, script or plugin applied at a slot: `apply` runs inside an unmarked modify, `settle` after it
@@ -49,7 +51,7 @@ export type DeviceEntry = {
     readonly preset: Option<PresetEntry>
     readonly bundle: Option<DeviceBundle>
     readonly download: Option<DeviceDownload>
-    readonly prepare: () => Promise<DeviceCandidate>
+    readonly prepare: (service: StudioService) => Promise<DeviceCandidate>
 }
 
 export namespace DeviceCatalog {
@@ -172,6 +174,17 @@ export namespace DeviceCatalog {
         download: Option.None,
         prepare: () => PluginLoader.ensure(PluginLoader.idsOf(stock.boxNames))
             .then(() => plainCandidate((project, slot) => stock.apply(project, slot).nonEmpty()))
+    })
+
+    const swgEntry = ({name, brief, description, tags, icon, effect}: SwgEffect): DeviceEntry => ({
+        key: `swg:${name}`, kind: "device", local: false, name, brief, caption: "SWG audio effect", description, icon,
+        iconUrl: Option.None, deviceKey: `swg:${name}`, facts: [], tags: ["swg", ...tags], preset: Option.None, bundle: Option.None,
+        download: Option.None,
+        prepare: async ({sampleService}) => {
+            const samples = await ChainRecipes.load(sampleService, [effect])
+            return plainCandidate((project, slot) => DeviceSlot.placeEffect(slot, (field, index) =>
+                ChainRecipes.insertEffect(project, field, effect, samples, index)).nonEmpty())
+        }
     })
 
     type PresetLook = {
@@ -368,6 +381,7 @@ export namespace DeviceCatalog {
         const wclapKind: WclapDescriber.Kind = category === "instrument" ? "instrument" : category === "audio-effect" ? "audio-effect" : "note-effect"
         return [
             ...stocks.map(deviceEntry),
+            ...(category === "audio-effect" ? SwgEffects.All.map(swgEntry) : []),
             ...presets
                 .filter(entry => entry.category === category)
                 .flatMap(entry => {

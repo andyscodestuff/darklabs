@@ -13,6 +13,8 @@ import {WclapDescriber} from "@/service/WclapDescriber"
 import {WclapNames} from "@/service/WclapNames"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {PluginActions} from "@/ui/plugins/PluginActions"
+import {ChainRecipes} from "@/ui/devices/panel/ChainRecipes"
+import {SwgEffect} from "@/ui/devices/panel/SwgEffects"
 import {StudioFeatures} from "@/StudioFeatures"
 
 export namespace SpotlightCreate {
@@ -55,6 +57,13 @@ export namespace SpotlightCreate {
         withProject(service, async project => effectField(project, factory.type).ifSome(field =>
             PluginActions.after([factory.boxName], () =>
                 project.editing.modify(() => factory.create(project, field, field.pointerHub.incoming().length)))))
+
+    export const swgEffect = (service: StudioService, {effect}: SwgEffect): void =>
+        withProject(service, async project => {
+            const samples = await ChainRecipes.load(service.sampleService, [effect])
+            effectField(project, "audio").ifSome(field => project.editing.modify(() =>
+                ChainRecipes.insertEffect(project, field, effect, samples, field.pointerHub.incoming().length)))
+        })
 
     export const preset = (service: StudioService, entry: PresetEntry): void =>
         withProject(service, async project => {

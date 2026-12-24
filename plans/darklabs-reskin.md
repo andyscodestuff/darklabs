@@ -31,6 +31,8 @@ The founder's BandLab chain in `ChainRecipes`, one card per effect. A 65 s test 
 - Studio Reverb is a Convolver with the measured response, `public/impulses/swg-room.wav`.
 - EQ3-M is loaded switched off, as in the original, and is not measured.
 
+The effects live in `SwgEffects`. SWG MAIN is built from that list, and the effect browser and Spotlight offer each one on its own (tag `swg`). There EQ3-M is switched on.
+
 Exports of our chain from a 48 kHz file stay within about 0.6 dB of BandLab in level and tone, the gate region within 1.5 dB. A 44.1 kHz WAV loses about 2.4 dB above 9 kHz, with or without effects: the region player interpolates linearly to the 48 kHz engine.
 
 ## Acceptance test

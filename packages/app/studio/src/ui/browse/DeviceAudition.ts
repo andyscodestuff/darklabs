@@ -105,7 +105,7 @@ export class DeviceAudition implements Terminable {
     #candidateOf(entry: DeviceEntry): Promise<DeviceCandidate> {
         const cached = this.#candidates.get(entry.key)
         if (isDefined(cached)) {return cached}
-        const loading = entry.prepare()
+        const loading = entry.prepare(this.#service)
         loading.catch(() => this.#candidates.delete(entry.key))
         this.#candidates.set(entry.key, loading)
         return loading

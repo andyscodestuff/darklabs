@@ -6,6 +6,7 @@ import type {StudioService} from "@/service/StudioService"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {SpotlightEntry} from "@/ui/spotlight/SpotlightEntry"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
+import {SwgEffects} from "@/ui/devices/panel/SwgEffects"
 import {StudioFeatures} from "@/StudioFeatures"
 
 const enum Group {Device, Plugin, UserPreset, StockPreset}
@@ -86,7 +87,9 @@ export namespace SpotlightCreateEntries {
             `Create ${factory.defaultName}`, [factory.defaultName, factory.briefDescription], [], factory.defaultIcon,
             factory.type === "audio" ? "Audio Effect" : "MIDI Effect", Group.Device, blocked(factory.type),
             () => SpotlightCreate.effect(service, factory), childrenOf(factory)))
-        return [...instruments, ...effects, ...wclapEntries, ...presets.map(({entry}) => entry)]
+        const swgEffects = SwgEffects.All.map(effect => create(`Create ${effect.name}`, [effect.name, effect.brief], ["SWG"], effect.icon,
+            "Audio Effect", Group.Device, blocked("audio"), () => SpotlightCreate.swgEffect(service, effect)))
+        return [...instruments, ...effects, ...swgEffects, ...wclapEntries, ...presets.map(({entry}) => entry)]
     }
 
     const effectBlocker = (project: Option<Project>) => {

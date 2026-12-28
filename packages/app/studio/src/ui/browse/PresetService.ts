@@ -39,6 +39,8 @@ import {
 import {OpenPresetAPI} from "@/opendaw-api"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {DefaultInstrumentFactory} from "@/ui/defaults/DefaultInstrumentFactory"
+import {ChainRecipes} from "@/ui/devices/panel/ChainRecipes"
+import {PresetFileName} from "@/ui/browse/PresetFileName"
 import {PresetDialogs} from "@/ui/browse/PresetDialogs"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {PluginActions} from "@/ui/plugins/PluginActions"
@@ -623,13 +625,7 @@ export class PresetService {
             return
         }
         const {source: _source, ...meta} = entry
-        const bundle = await Promises.tryCatch(PresetBundle.encode(meta, loaded.value))
-        if (bundle.status === "rejected") {return}
-        const saved = await Promises.tryCatch(Files.save(bundle.value, {
-            suggestedName: `${entry.name}.opb`,
-            types: [FilePickerAcceptTypes.PresetBundleFileType]
-        }))
-        if (saved.status === "rejected" && !Errors.isAbort(saved.error)) {console.warn(saved.error)}
+        await this.#saveBundle(meta, loaded.value)
     }
 
     // the preset.odp of a commons pull request, its meta.json is written on GitHub
@@ -711,53 +707,82 @@ export class PresetService {
     // the slice the browser groups together, used to derive a unique copy name.
     #existingUserNamesFor(meta: PresetMeta): ReadonlyArray<string> {
         const deviceKey = deviceKeyOf(meta)
-        return this.userIndex.getValue()
+        const builtIn = meta.category === "audio-effect-chain" ? ChainRecipes.All.map(({name}) => name) : []
+        return [...builtIn, ...this.userIndex.getValue()
             .filter(preset => preset.category === meta.category && deviceKeyOf(preset) === deviceKey)
-            .map(preset => preset.name)
+            .map(preset => preset.name)]
     }
 
-    async loadBundleFromDisk(): Promise<void> {
+    // none when nothing was imported
+    async loadBundleFromDisk(): Promise<Option<PresetEntry>> {
         const opened = await Promises.tryCatch(Files.open({
             types: [FilePickerAcceptTypes.PresetBundleFileType, FilePickerAcceptTypes.PresetFileType]
         }))
-        if (opened.status === "rejected") {return}
+        if (opened.status === "rejected") {return Option.None}
         const file = opened.value.at(0)
-        if (isAbsent(file)) {return}
+        if (isAbsent(file)) {return Option.None}
         const arrayBuffer = await file.arrayBuffer()
         if (PresetInspector.isPresetBinary(new Uint8Array(arrayBuffer))) {
-            await this.#importPresetBinary(file.name, arrayBuffer)
-            return
+            return this.#importPresetBinary(file.name, arrayBuffer)
         }
         const decoded = await Promises.tryCatch(PresetBundle.decode(arrayBuffer))
         if (decoded.status === "rejected") {
             console.warn(decoded.error)
             RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
-            return
+            return Option.None
         }
         const {meta, data} = decoded.value
-        const existing = await PresetStorage.readIndex()
-        if (existing.some(entry => entry.uuid === meta.uuid)) {
-            const choice = await Promises.tryCatch(PresetDialogs.showPresetConflictDialog(meta.name))
-            if (choice.status === "rejected") {return}
-            if (choice.value === "copy") {
-                await PresetStorage.save({
-                    ...meta,
-                    uuid: UUID.toString(UUID.generate()),
-                    name: Strings.getUniqueName(this.#existingUserNamesFor(meta), meta.name)
-                }, data)
-                return
+        const named = {...meta, name: PresetFileName.toName(file.name).unwrapOrElse(meta.name)}
+        const existing = (await PresetStorage.readIndex()).find(entry => entry.uuid === meta.uuid)
+        if (isDefined(existing)) {
+            const choice = await Promises.tryCatch(PresetDialogs.showPresetConflictDialog(existing.name))
+            if (choice.status === "rejected") {return Option.None}
+            if (choice.value === "override") {
+                const replaced = {...meta, name: existing.name}
+                await PresetStorage.save(replaced, data)
+                return Option.wrap({...replaced, source: "user"})
             }
         }
-        await PresetStorage.save(meta, data)
+        const saved: PresetMeta = {
+            ...named,
+            uuid: isDefined(existing) ? UUID.toString(UUID.generate()) : meta.uuid,
+            name: Strings.getUniqueName(this.#existingUserNamesFor(meta), named.name)
+        }
+        await PresetStorage.save(saved, data)
+        return Option.wrap({...saved, source: "user"})
+    }
+
+    async exportChainToDisk(name: string, effects: ReadonlyArray<IndexedBox>): Promise<void> {
+        const now = Date.now()
+        const meta: AudioEffectChainPresetMeta = {
+            category: "audio-effect-chain",
+            uuid: UUID.toString(UUID.generate()),
+            name,
+            description: "",
+            tags: [],
+            created: now,
+            modified: now
+        }
+        await this.#saveBundle(meta, PresetEncoder.encodeEffects(effects, PresetHeader.ChainKind.Audio))
+    }
+
+    async #saveBundle(meta: PresetMeta, data: ArrayBufferLike): Promise<void> {
+        const bundle = await Promises.tryCatch(PresetBundle.encode(meta, data))
+        if (bundle.status === "rejected") {return}
+        const saved = await Promises.tryCatch(Files.save(bundle.value, {
+            suggestedName: PresetFileName.fromName(meta.name),
+            types: [FilePickerAcceptTypes.PresetBundleFileType]
+        }))
+        if (saved.status === "rejected" && !Errors.isAbort(saved.error)) {console.warn(saved.error)}
     }
 
     // Legacy single-preset files (.odp) carry no metadata: category and device are recovered from the
     // graph, the name comes from the file, and the entry always gets a fresh uuid (nothing to collide).
-    async #importPresetBinary(fileName: string, arrayBuffer: ArrayBuffer): Promise<void> {
+    async #importPresetBinary(fileName: string, arrayBuffer: ArrayBuffer): Promise<Option<PresetEntry>> {
         const inspected = PresetInspector.inspect(new Uint8Array(arrayBuffer))
         if (inspected.isEmpty()) {
             RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
-            return
+            return Option.None
         }
         const inspection = inspected.unwrap()
         const stripped = fileName.replace(/\.odp$/i, "")
@@ -771,10 +796,12 @@ export class PresetService {
             hasTimeline: PresetDecoder.peekHasTimeline(arrayBuffer)
         }
         const probe = PresetInspector.toMeta(inspection, common)
-        await PresetStorage.save(PresetInspector.toMeta(inspection, {
+        const meta = PresetInspector.toMeta(inspection, {
             ...common,
             name: Strings.getUniqueName(this.#existingUserNamesFor(probe), common.name)
-        }), arrayBuffer)
+        })
+        await PresetStorage.save(meta, arrayBuffer)
+        return Option.wrap({...meta, source: "user"})
     }
 
     #layerInstrumentForUuid(uuid: UUID.String): Option<DeviceBoxAdapter> {

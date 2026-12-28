@@ -64,3 +64,7 @@ Two "Auto" buttons in the header, next to the tempo and the key (`ProjectAnalysi
 - **BPM** is measured from every audio file in the project, the tempo most of the audio agrees on wins. Recordings keep their distance in seconds to the earliest one, so takes stay in sync with the beat. It refuses when tempo automation is active.
 - **Key** uses the pitch classes of the audio (`Chroma` in lib-dsp) plus the notes of all instruments except Playfield. Drums alone report no key.
 - The tempo detector (`crates/stretch/src/tempo.rs`) now weighs the repeats after 2, 4 and 8 beats. On 86 generated beats (72 to 186 bpm, five patterns) it went from 19 wrong results to none, 18 are read at half or double time. Loops too short for four slow beats use the previous weights.
+
+## Preset files
+
+"Load Preset" and "Export Preset" sit below "Save Preset" in the effects panel. Export writes the current chain as an `.opb`, without adding it to the list. Load adds the file to the list under its file name and puts it on the track, where several effects arrive in one FX Bundler. The files carry no audio: Load fetches the sounds of the built-in SWG effects from the site, a user's own samples inside an effect are not included.

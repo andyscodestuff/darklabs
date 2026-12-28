@@ -1,10 +1,10 @@
 import css from "./ChainPresetControls.sass?inline"
-import {EmptyExec, Lifecycle, Procedure} from "@opendaw/lib-std"
+import {EmptyExec, Errors, Lifecycle, Procedure, Provider, RuntimeNotifier} from "@opendaw/lib-std"
+import {Promises} from "@opendaw/lib-runtime"
 import {Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {MenuItem} from "@opendaw/studio-core"
-import {AudioUnitBoxAdapter, PresetHeader} from "@opendaw/studio-adapters"
-import {IndexedBox} from "@opendaw/lib-box"
+import {AudioUnitBoxAdapter} from "@opendaw/studio-adapters"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Button} from "@opendaw/plugin-ui"
 import {StudioService} from "@/service/StudioService"
@@ -33,19 +33,24 @@ export const ChainPresetControls = ({lifecycle, service, unit, populateMenu}: Co
             <Icon symbol={icon}/>
         </Button>
     )
-    const saveButton: HTMLElement = (
-        <Button lifecycle={lifecycle} className="pill small save" appearance={{cursor: "pointer"}}
-                onClick={() => {
-                    const effects = ChainPresets.effectsOf(unit)
-                    if (effects.length === 0) {return}
-                    service.presets.saveAsChainPreset(PresetHeader.ChainKind.Audio, effects.map(({box}) => box)
-                        .filter(IndexedBox.isIndexedBox))
+    const textButton = (label: string, run: Provider<Promise<void>>): HTMLElement => (
+        <Button lifecycle={lifecycle} className="pill small action" appearance={{cursor: "pointer"}}
+                onClick={async () => {
+                    const {status, error} = await Promises.tryCatch(run())
+                    if (status === "rejected" && !Errors.isAbort(error)) {
+                        RuntimeNotifier.notify({message: String(error), icon: "Warning"})
+                    }
                 }}>
-            Save Preset
+            {label}
         </Button>
     )
+    const saveButton = textButton("Save Preset", () => ChainPresets.save(service, unit))
+    const loadButton = textButton("Load Preset", () => ChainPresets.loadFromDisk(service, unit))
+    const exportButton = textButton("Export Preset", () => ChainPresets.exportToDisk(service, unit))
     const refresh = () => {
-        saveButton.classList.toggle("disabled", ChainPresets.effectsOf(unit).length === 0)
+        const empty = ChainPresets.effectsOf(unit).length === 0
+        saveButton.classList.toggle("disabled", empty)
+        exportButton.classList.toggle("disabled", empty)
         update()
     }
     unit.audioEffects.ifSome(chain =>
@@ -77,6 +82,8 @@ export const ChainPresetControls = ({lifecycle, service, unit, populateMenu}: Co
                 {pagerButton(IconSymbol.ChevronRight, "Next preset", 1)}
             </div>
             {saveButton}
+            {loadButton}
+            {exportButton}
         </div>
     )
 }

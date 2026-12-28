@@ -1,10 +1,12 @@
-import {Arrays, Errors, int, Notifier, Observer, Option, RuntimeNotifier, Subscription, UUID} from "@opendaw/lib-std"
+import {Arrays, Errors, int, isDefined, Notifier, Observer, Option, RuntimeNotifier, Subscription, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
+import {IndexedBox} from "@opendaw/lib-box"
 import {AudioUnitBoxAdapter, Devices, EffectDeviceBoxAdapter, PresetDecoder, PresetHeader} from "@opendaw/studio-adapters"
 import {PresetEntry} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {ChainRecipe, ChainRecipes} from "@/ui/devices/panel/ChainRecipes"
+import {SwgEffects} from "@/ui/devices/panel/SwgEffects"
 
 export type ChainPreset =
     | { type: "recipe", name: string, recipe: ChainRecipe }
@@ -44,6 +46,37 @@ export namespace ChainPresets {
     export const remember = (unit: AudioUnitBoxAdapter, name: string): void => {
         applied.set(UUID.toString(unit.uuid), {name, chain: chainOf(unit)})
         changes.notify(unit)
+    }
+
+    const boxesOf = (unit: AudioUnitBoxAdapter): ReadonlyArray<IndexedBox> =>
+        effectsOf(unit).map(({box}) => box).filter(IndexedBox.isIndexedBox)
+
+    export const save = async ({presets}: StudioService, unit: AudioUnitBoxAdapter): Promise<void> => {
+        const boxes = boxesOf(unit)
+        if (boxes.length === 0) {return}
+        return presets.saveAsChainPreset(PresetHeader.ChainKind.Audio, boxes)
+    }
+
+    export const exportToDisk = async ({presets}: StudioService, unit: AudioUnitBoxAdapter): Promise<void> => {
+        const boxes = boxesOf(unit)
+        if (boxes.length === 0) {return}
+        return presets.exportChainToDisk(nameOf(unit).unwrapOrElse("My Preset"), boxes)
+    }
+
+    // adds the preset of the file to the list and puts it on the unit
+    export const loadFromDisk = async (service: StudioService, unit: AudioUnitBoxAdapter): Promise<void> => {
+        const loaded = await service.presets.loadBundleFromDisk()
+        if (loaded.isEmpty()) {return}
+        const entry = loaded.unwrap()
+        if (entry.category !== "audio-effect-chain" && entry.category !== "audio-effect") {
+            RuntimeNotifier.notify({message: `'${entry.name}' was imported, but it is not an audio effect preset.`, icon: "Info"})
+            return
+        }
+        // preset files carry no audio, the sounds of the built-in effects come from the site
+        const samples = await Promises.tryCatch(ChainRecipes.load(service.sampleService,
+            SwgEffects.All.map(({effect}) => effect).filter(({impulse}) => isDefined(impulse))))
+        if (samples.status === "rejected") {console.warn(samples.error)}
+        return apply(service, unit, {type: "entry", name: entry.name, entry})
     }
 
     export const clear = ({project}: StudioService, unit: AudioUnitBoxAdapter): void => {

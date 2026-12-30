@@ -13,5 +13,5 @@ The extension only reads project data the page has already loaded. It never read
 |---|---|
 | `project.html` | Overview with players, clips and effect settings |
 | `project.json` | The raw project, for the Darklabs importer |
-| `audio/` | Every recording, named after its id in the project |
+| `audio/` | Every recording, named after its id in the project, in the quality it was uploaded if BandLab still has that |
 | `mixdown.m4a` | The full mixdown, if there is one |

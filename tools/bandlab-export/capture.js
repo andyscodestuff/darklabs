@@ -44,11 +44,12 @@
         const loaded = await DarklabsAudio.loadAll(urls, (count, total) => show(`Getting audio ${count} / ${total}`))
         const failed = [...loaded].filter(([, {bytes}]) => !bytes)
         failed.forEach(([url, {error}]) => console.warn("Darklabs export: no audio for", url, error))
-        const paths = new Map([...loaded].filter(([, {bytes}]) => bytes).map(([url]) =>
-            [url, url === mixdown ? `mixdown.${DarklabsReport.fileName(url).split(".").at(-1)}` : `audio/${DarklabsReport.fileName(url)}`]))
+        const paths = new Map([...loaded].filter(([, {bytes}]) => bytes).map(([url, result]) => [url,
+            url === mixdown ? `mixdown.${DarklabsReport.fileName(result.url).split(".").at(-1)}` : `audio/${DarklabsReport.fileName(result.url)}`]))
+        const originals = new Set([...loaded].filter(([, {original}]) => original).map(([url]) => url))
         const encoder = new TextEncoder()
         const zip = DarklabsZip.encode([
-            {path: "project.html", bytes: encoder.encode(DarklabsReport.render(project, paths))},
+            {path: "project.html", bytes: encoder.encode(DarklabsReport.render(project, paths, originals))},
             {path: "project.json", bytes: encoder.encode(JSON.stringify(project, null, 2))},
             ...[...paths].map(([url, path]) => ({path, bytes: loaded.get(url).bytes}))
         ])
@@ -57,7 +58,7 @@
         anchor.download = `${DarklabsReport.title(project).replace(/[\\/:*?"<>|]/g, "-")} - BandLab export.zip`
         anchor.click()
         setTimeout(() => URL.revokeObjectURL(anchor.href), 60_000)
-        show(failed.length === 0 ? "Saved. Export again" : `Saved, but ${failed.length} of ${loaded.size} audio files are missing`)
+        show(failed.length === 0 ? `Saved, ${originals.size} of ${loaded.size} files in original quality` : `Saved, but ${failed.length} of ${loaded.size} audio files are missing`)
     }
     const host = document.createElement("div")
     const root = host.attachShadow({mode: "closed"})

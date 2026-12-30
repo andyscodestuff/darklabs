@@ -1,9 +1,15 @@
 globalThis.DarklabsAudio = (() => {
     const nativeFetch = globalThis.fetch
     const Timeout = 60_000
+    const OriginalTypes = ["m4a", "wav", "mp3", "flac", "ogg"]
+    // the project links to converted copies, the uploads are next to them
+    const originalsOf = url => {
+        const original = url.split("?")[0].replace("-formatted/", "-original/")
+        return original === url.split("?")[0] ? [] : OriginalTypes.map(type => original.replace(/\.[^./]+$/, `.${type}`))
+    }
     const direct = url => nativeFetch(url, {credentials: "omit"}).then(async response => response.ok
         ? {bytes: new Uint8Array(await response.arrayBuffer())}
-        : {error: `error ${response.status}`}, reason => ({error: String(reason)}))
+        : {error: `error ${response.status}`, refused: true}, reason => ({error: String(reason)}))
     const viaExtension = url => new Promise(resolve => {
         const id = crypto.randomUUID()
         const finish = result => {
@@ -22,7 +28,14 @@ globalThis.DarklabsAudio = (() => {
     })
     const load = async url => {
         const result = await direct(url)
-        return result.bytes ? result : viaExtension(url)
+        return result.bytes || result.refused ? result : viaExtension(url)
+    }
+    const loadBest = async url => {
+        for (const original of originalsOf(url)) {
+            const {bytes} = await load(original)
+            if (bytes) {return {bytes, url: original, original: true}}
+        }
+        return {...await load(url), url, original: false}
     }
     const loadAll = async (urls, onProgress) => {
         const results = new Map()
@@ -31,7 +44,7 @@ globalThis.DarklabsAudio = (() => {
         const work = async () => {
             while (queue.length > 0) {
                 const url = queue.shift()
-                results.set(url, await load(url))
+                results.set(url, await loadBest(url))
                 onProgress(results.size, total)
             }
         }

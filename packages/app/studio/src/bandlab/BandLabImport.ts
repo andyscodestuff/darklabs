@@ -151,7 +151,8 @@ export namespace BandLabImport {
     }
 
     const notesOf = ({lyrics}: BandLabProject.Data, report: BandLabReport): string => [
-        lyrics?.content?.trim() ?? "", report.isEmpty ? "" : `BandLab import\n\n${report.toString()}`
+        // two spaces keep a line break in Markdown
+        (lyrics?.content ?? "").trim().replace(/[ \t]*\r?\n(?=[^\r\n])/g, "  \n"), report.isEmpty ? "" : `BandLab import\n\n${report.toString()}`
     ].filter(text => text.length > 0).join("\n\n---\n\n")
 
     export const run = async (service: StudioService): Promise<void> => {

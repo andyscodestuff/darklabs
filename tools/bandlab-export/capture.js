@@ -51,6 +51,7 @@
         const zip = DarklabsZip.encode([
             {path: "project.html", bytes: encoder.encode(DarklabsReport.render(project, paths, originals))},
             {path: "project.json", bytes: encoder.encode(JSON.stringify(project, null, 2))},
+            {path: "audio-log.txt", bytes: encoder.encode([...loaded.values()].flatMap(({log}) => log).join("\n"))},
             ...[...paths].map(([url, path]) => ({path, bytes: loaded.get(url).bytes}))
         ])
         const anchor = document.createElement("a")

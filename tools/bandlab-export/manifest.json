@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Darklabs Export for BandLab",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Saves the BandLab project you have open, with its audio, as one ZIP file.",
   "host_permissions": ["https://static.bandlab.com/*"],
   "background": {"service_worker": "background.js"},

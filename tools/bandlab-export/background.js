@@ -14,7 +14,7 @@ chrome.runtime.onMessage.addListener(({url}, _sender, respond) => {
         respond({error: "unknown address"})
         return false
     }
-    fetch(url, {credentials: "omit"})
+    fetch(url, {credentials: "include"})
         .then(async response => response.ok
             ? {data: toBase64(await response.arrayBuffer())}
             : {error: `error ${response.status}`})

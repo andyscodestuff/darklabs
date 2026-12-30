@@ -31,11 +31,16 @@ globalThis.DarklabsAudio = (() => {
         return result.bytes || result.refused ? result : viaExtension(url)
     }
     const loadBest = async url => {
+        const log = []
         for (const original of originalsOf(url)) {
-            const {bytes} = await load(original)
-            if (bytes) {return {bytes, url: original, original: true}}
+            // the page may not send cookies to the audio host, the extension may
+            const {bytes, error} = await viaExtension(original)
+            log.push(`${original} ${error ?? "ok"}`)
+            if (bytes) {return {bytes, url: original, original: true, log}}
         }
-        return {...await load(url), url, original: false}
+        const {bytes, error} = await load(url)
+        log.push(`${url} ${error ?? "ok"}`)
+        return {bytes, error, url, original: false, log}
     }
     const loadAll = async (urls, onProgress) => {
         const results = new Map()

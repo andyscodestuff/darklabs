@@ -7,11 +7,12 @@ Saves the BandLab project you have open as one ZIP file: all audio, tracks, clip
 3. Save your project in BandLab, then refresh the page.
 4. Click the red **Export** button at the bottom right.
 
-The extension only reads project data the page has already loaded. It never reads your login. Keep the ZIP private, the audio links in it may work for anyone.
+The extension only reads project data the page has already loaded. It never reads your login. Your browser sends its BandLab cookies along when the extension loads audio from BandLab, as it does when you open a link. Keep the ZIP private, the audio links in it may work for anyone.
 
 | File | What it is |
 |---|---|
 | `project.html` | Overview with players, clips and effect settings |
 | `project.json` | The raw project, for the Darklabs importer |
 | `audio/` | Every recording, named after its id in the project, in the quality it was uploaded if BandLab still has that |
+| `audio-log.txt` | Every audio address that was tried, and the answer |
 | `mixdown.m4a` | The full mixdown, if there is one |

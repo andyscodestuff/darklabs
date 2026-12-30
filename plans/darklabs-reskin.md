@@ -71,4 +71,4 @@ Two "Auto" buttons in the header, next to the tempo and the key (`ProjectAnalysi
 
 ## BandLab export
 
-`tools/bandlab-export` is an unpacked Chrome extension. It keeps the project data that the open BandLab page loads and saves it as one HTML file: audio links, clips, effects, settings, and the raw project as JSON in `#bandlab-project`, which a later importer reads.
+`tools/bandlab-export` is an unpacked Chrome extension. It keeps the project data that the open BandLab page loads and saves it as one ZIP: every recording, the mixdown, a readable `project.html`, and the raw `project.json`, which a later importer reads. Audio is loaded by the page first and by the extension's background worker if the page may not.

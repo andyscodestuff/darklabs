@@ -1,13 +1,14 @@
 (() => {
     if (globalThis.DarklabsCapture) {return}
     globalThis.DarklabsCapture = true
-    const state = {project: null, files: new Map(), failed: false}
+    const state = {project: null, files: new Map(), status: null}
     const isProject = value => Array.isArray(value?.tracks) && Array.isArray(value?.samples)
     const take = payload => {
         const project = [payload, payload?.revision].find(isProject)
         if (!project) {return false}
         project.samples.filter(({file}) => file).forEach(({id, file}) => state.files.set(id, file))
         state.project = project
+        if (!button.disabled) {state.status = null}
         update()
         return true
     }
@@ -35,14 +36,28 @@
             if (found) {return}
         }
     }
-    const save = () => {
+    const save = async () => {
         const project = {...state.project, samples: state.project.samples
                 .map(sample => ({...sample, file: sample.file ?? state.files.get(sample.id) ?? null}))}
+        const mixdown = project.mixdown?.file
+        const urls = [...project.samples.map(({file}) => file), mixdown].filter(url => /^https:\/\//.test(url ?? ""))
+        const loaded = await DarklabsAudio.loadAll(urls, (count, total) => show(`Getting audio ${count} / ${total}`))
+        const failed = [...loaded].filter(([, {bytes}]) => !bytes)
+        failed.forEach(([url, {error}]) => console.warn("Darklabs export: no audio for", url, error))
+        const paths = new Map([...loaded].filter(([, {bytes}]) => bytes).map(([url]) =>
+            [url, url === mixdown ? `mixdown.${DarklabsReport.fileName(url).split(".").at(-1)}` : `audio/${DarklabsReport.fileName(url)}`]))
+        const encoder = new TextEncoder()
+        const zip = DarklabsZip.encode([
+            {path: "project.html", bytes: encoder.encode(DarklabsReport.render(project, paths))},
+            {path: "project.json", bytes: encoder.encode(JSON.stringify(project, null, 2))},
+            ...[...paths].map(([url, path]) => ({path, bytes: loaded.get(url).bytes}))
+        ])
         const anchor = document.createElement("a")
-        anchor.href = URL.createObjectURL(new Blob([DarklabsReport.render(project)], {type: "text/html"}))
-        anchor.download = `${DarklabsReport.title(project).replace(/[\\/:*?"<>|]/g, "-")} - BandLab export.html`
+        anchor.href = URL.createObjectURL(zip)
+        anchor.download = `${DarklabsReport.title(project).replace(/[\\/:*?"<>|]/g, "-")} - BandLab export.zip`
         anchor.click()
-        setTimeout(() => URL.revokeObjectURL(anchor.href), 10_000)
+        setTimeout(() => URL.revokeObjectURL(anchor.href), 60_000)
+        show(failed.length === 0 ? "Saved. Export again" : `Saved, but ${failed.length} of ${loaded.size} audio files are missing`)
     }
     const host = document.createElement("div")
     const root = host.attachShadow({mode: "closed"})
@@ -53,17 +68,24 @@ padding:.7rem 1.1rem;background:#f43f2f;color:#fff;font:600 14px system-ui,sans-
     const button = document.createElement("button")
     root.append(button)
     button.addEventListener("click", async () => {
+        button.disabled = true
         if (!state.project) {await reload()}
-        if (state.project) {save()}
-        else {
-            state.failed = true
-            update()
-        }
+        if (state.project) {
+            await save().catch(reason => {
+                console.warn("Darklabs export:", reason)
+                show("Export failed, try again")
+            })
+        } else {show("No project found. Refresh the page and try again.")}
+        button.disabled = false
     })
+    const show = text => {
+        state.status = text
+        update()
+    }
     const update = () => {
         if (!state.project && !location.pathname.startsWith("/studio")) {return}
-        button.textContent = state.project ? `Export "${DarklabsReport.title(state.project)}"` 
-            : state.failed ? "No project found. Refresh the page and try again." : "Export to Darklabs"
+        button.textContent = state.status
+            ?? (state.project ? `Export "${DarklabsReport.title(state.project)}"` : "Export to Darklabs")
         if (document.body && !host.isConnected) {document.body.append(host)}
     }
     if (document.body) {update()} else {document.addEventListener("DOMContentLoaded", update)}

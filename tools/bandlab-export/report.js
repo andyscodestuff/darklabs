@@ -7,8 +7,11 @@ globalThis.DarklabsReport = (() => {
         `<table><tr>${heads.map(head => `<th>${head}</th>`).join("")}</tr>${rows
             .map(cells => `<tr>${cells.map(cell => `<td>${cell}</td>`).join("")}</tr>`).join("")}</table>`
     const fileName = url => url.split("?")[0].split("/").at(-1)
-    const audio = (url, label) => /^https:\/\//.test(url ?? "")
-        ? `${link(url, label)}<br><audio controls preload="none" src="${escape(url)}"></audio>` : "no audio link"
+    const audio = (url, label, paths) => {
+        const path = paths.get(url)
+        return path === undefined ? `${link(url, label)}<br><em>not included, open the link to download it</em>`
+            : `<a href="${escape(path)}">${escape(label)}</a> (${link(url, "online")})<br><audio controls preload="none" src="${escape(path)}"></audio>`
+    }
     const automated = automation => Object.entries(automation ?? {})
         .filter(([, points]) => Array.isArray(points) && points.length > 0)
         .map(([name, points]) => `${name} (${points.length} points)`).join(", ")
@@ -37,13 +40,13 @@ globalThis.DarklabsReport = (() => {
             table(["Effect", "Settings", "Automation"], (entry.effects ?? []).map(effect))}</section>`
     }
     const title = project => project.song?.name ?? "BandLab project"
-    const render = project => {
+    const render = (project, paths) => {
         const samples = new Map(project.samples.map(sample => [sample.id, sample]))
         const tracks = project.tracks.toSorted((first, second) => first.order - second.order)
         const users = id => tracks.filter(({regions}) => (regions ?? []).some(({sampleId}) => sampleId === id))
             .map(({order, name}) => `${order + 1}. ${name}`).join(", ")
         const files = project.samples.filter(({file}) => file).map(({id, file, duration}) =>
-            [audio(file, fileName(file)), escape(users(id) || "not used by a clip"), time(duration)])
+            [audio(file, fileName(file), paths), escape(users(id) || "not used by a clip"), time(duration)])
         const {bpm, signature} = project.metronome ?? {}
         return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
 <title>${escape(title(project))} - BandLab export</title><style>
@@ -54,25 +57,15 @@ audio{height:2rem;width:18rem}pre{white-space:pre-wrap;font:inherit}em{color:#99
 <h1>${escape(title(project))}</h1>
 <p>${escape([bpm && `${bpm} BPM`, signature && `${signature.notesCount}/${signature.noteValue}`, project.key,
             `${tracks.length} tracks`, `volume ${project.volume}`].filter(Boolean).join(" · "))}</p>
-<section><h2>Audio</h2><p id="access">Checking if other sites can load the audio...</p>${
+<section><h2>Audio</h2>${
             table(["File", "Used by", "Length"], [
-                ...(project.mixdown?.file ? [[audio(project.mixdown.file, "Full mixdown"), "", time(project.mixdown.duration)]] : []),
+                ...(project.mixdown?.file ? [[audio(project.mixdown.file, "Full mixdown", paths), "", time(project.mixdown.duration)]] : []),
                 ...files])}</section>
 <h2>Tracks</h2>${tracks.map(entry => track(entry, samples)).join("")}
 ${project.mastering ? `<section><h2>Mastering</h2><pre>${escape(JSON.stringify(project.mastering, null, 2))}</pre></section>` : ""}
 ${project.lyrics?.content ? `<section><h2>Lyrics</h2><pre>${escape(project.lyrics.content)}</pre></section>` : ""}
 <script type="application/json" id="bandlab-project">${JSON.stringify(project).replaceAll("<", "\\u003c")}</script>
-<script>
-const access = document.getElementById("access"), first = document.querySelector("audio")
-if (first === null) {access.textContent = "This project has no audio links."}
-else {
-    const stop = new AbortController()
-    fetch(first.src, {signal: stop.signal}).then(response => {
-        access.textContent = response.ok ? "Other sites can load the audio directly." : "The audio link answered with error " + response.status + "."
-        stop.abort()
-    }, () => {access.textContent = "Other sites can't load the audio directly, so download the files below."})
-}
-</script></body></html>`
+</body></html>`
     }
-    return {render, title}
+    return {render, title, fileName}
 })()

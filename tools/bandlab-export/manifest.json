@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Darklabs Export for BandLab",
+  "version": "0.1.0",
+  "description": "Saves the BandLab project you have open as one HTML file.",
+  "content_scripts": [{
+    "matches": ["https://www.bandlab.com/*"],
+    "js": ["report.js", "capture.js"],
+    "run_at": "document_start",
+    "world": "MAIN"
+  }]
+}

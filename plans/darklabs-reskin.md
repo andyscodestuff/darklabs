@@ -68,3 +68,7 @@ Two "Auto" buttons in the header, next to the tempo and the key (`ProjectAnalysi
 ## Preset files
 
 "Load Preset" and "Export Preset" sit below "Save Preset" in the effects panel. Export writes the current chain as an `.opb`, without adding it to the list. Load adds the file to the list under its file name and puts it on the track, where several effects arrive in one FX Bundler. The files carry no audio: Load fetches the sounds of the built-in SWG effects from the site, a user's own samples inside an effect are not included.
+
+## BandLab export
+
+`tools/bandlab-export` is an unpacked Chrome extension. It keeps the project data that the open BandLab page loads and saves it as one HTML file: audio links, clips, effects, settings, and the raw project as JSON in `#bandlab-project`, which a later importer reads.

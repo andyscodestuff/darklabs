@@ -156,8 +156,8 @@ export namespace ChainRecipes {
         flatten(effects).map(({key}) => EffectFactories.AudioNamed[key].boxName)
 
     const loadSamples = async (sampleService: SampleService, effects: ReadonlyArray<RecipeEffect>): Promise<RecipeSamples> =>
-        new Map(await Promise.all(flatten(effects).flatMap(({impulse}) => isDefined(impulse) ? [impulse] : [])
-            .map(async ({name, url}): Promise<[string, Sample]> => {
+        new Map(await Promise.all(Array.from(new Map(flatten(effects).flatMap(({impulse}) => isDefined(impulse) ? [[impulse.url, impulse.name]] : [])),
+            async ([url, name]): Promise<[string, Sample]> => {
                 const response = await fetch(url)
                 if (!response.ok) {return panic(`Cannot load '${url}' (${response.status})`)}
                 // bpm 0 is 'unknown' and skips the tempo detection

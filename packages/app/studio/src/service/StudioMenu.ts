@@ -67,6 +67,8 @@ export const populateStudioMenu = (service: StudioService) => {
                                 .setTriggerProcedure(() => service.sampleService.browse(true)),
                             MenuItem.default({label: "Stems (Zip)..."})
                                 .setTriggerProcedure(() => service.importStems()),
+                            MenuItem.default({label: "BandLab Project (Zip)..."})
+                                .setTriggerProcedure(() => service.importBandLab()),
                             MenuItem.default({label: "Neural Demux..."})
                                 .setTriggerProcedure(() => NeuralDemux.run(service).catch(EmptyExec)),
                             MenuItem.default({label: "Soundfont Files..."})

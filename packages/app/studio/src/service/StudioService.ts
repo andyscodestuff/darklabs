@@ -308,6 +308,11 @@ export class StudioService implements ProjectEnv {
                 .setProject(Project.fromSkeleton(this, skeleton), "Dawproject"))
     }
 
+    async importBandLab() {
+        const {BandLabImport} = await Promises.guardedRetry(() => import("@/bandlab/BandLabImport"), (_reason, count) => count < 10)
+        return BandLabImport.run(this)
+    }
+
     async exportDawproject() {
         const approved = await Dialogs.approve({
             headline: "Export DAWproject",

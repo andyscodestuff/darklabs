@@ -32,6 +32,10 @@ export const ActionButtons = ({service}: Construct) => (
                 onclick={() => service.importBundle()}>
             <Icon symbol={IconSymbol.Folder}/><span>Open Bundle</span>
         </button>
+        <button className="action" title="Import the ZIP of the BandLab export extension."
+                onclick={() => service.importBandLab()}>
+            <Icon symbol={IconSymbol.Box}/><span>Import BandLab</span>
+        </button>
         <button className="action" title="Split a music file into drums, bass, vocals and other."
                 onclick={() => NeuralDemux.run(service).catch(EmptyExec)}>
             <Icon symbol={IconSymbol.Robot}/><span>Split Stems</span>

@@ -63,6 +63,7 @@ export namespace SpotlightStudioEntries {
             ["Open Bundle...", ["Load", "odb", "File"], IconSymbol.Folder, () => service.importBundle()],
             ["Import Audio Files...", ["Samples", "Wav"], IconSymbol.AudioFile, () => service.sampleService.browse(true)],
             ["Import Stems...", ["Zip"], IconSymbol.Stack, () => service.importStems()],
+            ["Import BandLab Project...", ["Zip", "Band Lab"], IconSymbol.CloudFolder, () => service.importBandLab()],
             ["Import Soundfont Files...", ["sf2"], IconSymbol.SoundFont, () => service.soundfontService.browse(true)],
             ["Import Preset Bundle...", ["Presets"], IconSymbol.Box, () => service.importPreset()],
             ["Import DAWproject...", ["Bitwig", "Studio One"], IconSymbol.FileList, () => service.importDawproject()],

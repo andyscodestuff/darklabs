@@ -72,3 +72,14 @@ Two "Auto" buttons in the header, next to the tempo and the key (`ProjectAnalysi
 ## BandLab export
 
 `tools/bandlab-export` is an unpacked Chrome extension. It keeps the project data that the open BandLab page loads and saves it as one ZIP: every recording, the mixdown, a readable `project.html`, and the raw `project.json`, which a later importer reads. The project links to converted copies (`samples-formatted`), so the upload next to it (`samples-original`) is tried first. Audio is loaded by the page first and by the extension's background worker if the page may not.
+
+## BandLab import
+
+"Import BandLab" on the home screen, in the Import menu and in Spotlight opens the ZIP of the export extension as a new project (`src/bandlab`).
+
+- `BandLabProject` checks the `project.json`, `BandLabEffects` turns settings into chain recipes, `BandLabReport` collects what is left out, `BandLabImport` builds the project outside of the undo history.
+- Clips stay in seconds. Positions are whole pulses, the rounding goes into the waveform offset, so nothing moves in time. The whole recording stays behind each clip, its edges can be pulled out again.
+- Effects with exactly the measured SWG settings use the measured recipe. Other settings are scaled from it and listed as "may sound a bit different". The limits of the compressor follow the usual soft knee curve and its automatic makeup.
+- EQ3-M: the bands were estimated from a mixdown, shelves at 100 Hz and 8 kHz fit far better than at 320 Hz and 3.2 kHz.
+- Not imported yet, always listed: mastering, the shared reverb send, automation, MIDI and drum patterns, clip speed and pitch, and the effects without a counterpart (`compr1176`, `backCompr`, `la2aCompr`, `reverbHybrid`, `univerb`, `bossCE5`, `autoPan`, `beatSyncDelay2`, `overdrive`).
+- The lyrics and the list land in Lyrics/Notes.

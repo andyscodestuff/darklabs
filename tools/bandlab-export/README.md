@@ -3,9 +3,10 @@
 Saves the BandLab project you have open as one ZIP file: all audio, tracks, clips, effects and settings.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and pick this folder.
+2. Click **Load unpacked** and pick this folder. Keep the folder, the extension runs from it.
 3. Save your project in BandLab, then refresh the page.
 4. Click the red **Export** button at the bottom right.
+5. In Darklabs, click **Import BandLab** on the home screen and pick the ZIP.
 
 The extension only reads project data the page has already loaded. It never reads your login. Your browser sends its BandLab cookies along when the extension loads audio from BandLab, as it does when you open a link. Keep the ZIP private, the audio links in it may work for anyone.
 

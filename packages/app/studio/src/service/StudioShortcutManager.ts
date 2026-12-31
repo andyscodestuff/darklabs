@@ -5,6 +5,7 @@ import {
     JSONValue,
     Objects,
     Option,
+    RuntimeNotifier,
     Subscription,
     Terminable,
     tryCatch
@@ -22,6 +23,7 @@ import {PianoPanelShortcuts, PianoPanelShortcutsFactory} from "@/ui/shortcuts/Pi
 import {RegionsShortcuts, RegionsShortcutsFactory} from "@/ui/shortcuts/RegionsShortcuts"
 import {NoteEditorShortcuts, NoteEditorShortcutsFactory} from "@/ui/shortcuts/NoteEditorShortcuts"
 import {SoftwareMIDIShortcuts, SoftwareMIDIShortcutsFactory} from "@/ui/shortcuts/SoftwareMIDIShortcuts"
+import {RegionSplitting} from "@/ui/timeline/tracks/audio-unit/regions/RegionSplitting"
 import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
 import {ChordTrackShortcuts, ChordTrackShortcutsFactory} from "@/ui/shortcuts/ChordTrackShortcuts"
 import {RouteLocation} from "@opendaw/lib-jsx"
@@ -154,6 +156,13 @@ export namespace StudioShortcutManager {
                         const {mute} = boxAdapters.adapterFor(box, Devices.isHost).audioUnitBoxAdapter().box
                         editing.modify(() => mute.setValue(!mute.getValue()))
                     }))),
+            gc.register(gs["split-at-playhead"].shortcut, () => {
+                if (isRecording.getValue() || isCountingIn.getValue()) {return}
+                service.runIfProject(project => {
+                    if (RegionSplitting.splitAt(project, position.getValue())) {return}
+                    RuntimeNotifier.notify({message: "Nothing to split at the playhead on this track.", icon: "Info"})
+                })
+            }),
             gc.register(gs["toggle-solo"].shortcut, () => service.runIfProject(
                 ({editing, boxAdapters, userEditingManager, rootBoxAdapter}) => userEditingManager.audioUnit.get()
                     .ifSome(({box}) => {

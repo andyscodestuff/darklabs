@@ -119,8 +119,12 @@ export const GlobalShortcutsFactory = ShortcutValidator.validate({
         shortcut: Shortcut.of(Key.KeyM),
         description: "Toggle mute of the edited audio unit"
     },
-    "toggle-solo": {
+    "split-at-playhead": {
         shortcut: Shortcut.of(Key.KeyS),
+        description: "Split the selected regions, or the edited track, at the playhead"
+    },
+    "toggle-solo": {
+        shortcut: Shortcut.of(Key.KeyS, {alt}),
         description: "Toggle solo of the edited audio unit"
     },
     "add-instrument": {

@@ -2,6 +2,7 @@ import {Key, Shortcut, ShortcutDefinitions, ShortcutValidator} from "@opendaw/li
 
 const shift = true
 const ctrl = true
+const alt = true
 
 export const NoteEditorShortcutsFactory = ShortcutValidator.validate({
     "increment-note-semitone": {
@@ -29,7 +30,7 @@ export const NoteEditorShortcutsFactory = ShortcutValidator.validate({
         description: "Move note backwards"
     },
     "toggle-step-recording": {
-        shortcut: Shortcut.of(Key.KeyS),
+        shortcut: Shortcut.of(Key.KeyS, {shift, alt}),
         description: "Toggle step recording"
     },
     "duplicate-notes": {

@@ -11,7 +11,9 @@ Out of scope: chat, calls (the crew is on Discord), public sign-up, payments, ph
 ## Decisions
 
 - **Login:** Discord only. No passwords, no emails.
-- **Who gets in:** members of our Discord server with one role. Checked at login and again once a day, so taking the role away ends the access within a day.
+- **Who gets in:** members of our Discord server with one role. Our Discord bot checks it at login and again once a day, so taking the role away ends the access within a day.
+- **The bot** has no server of its own. The Worker uses its token to check roles and to post the reminders, so it shows as offline in Discord.
+- **What we store about a person:** Discord id and username, nothing else from Discord. The id is needed for the role check, the pings, and because usernames can change.
 - **Backend:** one Cloudflare Worker with D1 (database), R2 (files) and later a Durable Object per live project.
 - **Same address:** the site forwards `/api/*` to the Worker, so the login cookie works without cross-site tricks.
 - **Local first:** projects are still saved in the browser, and the app works without the cloud.
@@ -31,16 +33,17 @@ darklabs.pages.dev
 
 - The Worker lives in `packages/server/cloud`. Cloudflare builds it from the GitHub repo, so no deploy token is stored in GitHub.
 - `_routes.json` limits the Function to `/api/*`. The app's own files do not use up the free requests.
-- The Discord secret is stored in Cloudflare only.
+- The Discord secret and the bot token are stored in Cloudflare only.
 
 ## Database
 
 | Table | Holds |
 |---|---|
-| `users` | Discord id, name, avatar, last role check |
+| `users` | Discord id, username, last role check |
 | `sessions` | hash of the cookie, user, end date |
 | `projects` | id, owner, name, current version, who has it open and until when |
 | `members` | project, user, `edit` or `listen` |
+| `invites` | project, hash of the link's code, `edit` or `listen`, end date |
 | `versions` | project, number, who saved it, when, size |
 | `samples` | id, size, name, length, finished upload or not |
 | `version_samples` | which version uses which sample |
@@ -48,7 +51,7 @@ darklabs.pages.dev
 ## Stage 1: login and sharing
 
 1. **Log in with Discord** on the home screen, in a separate window. An open project stays open. The SoundCloud login in `CloudAuthManager` already works this way (window plus `BroadcastChannel`), but here the Worker does the exchange and sets an `HttpOnly` cookie.
-2. The Worker asks Discord for the user's roles in our server (`guilds.members.read`) and turns away anyone without the role.
+2. Login asks Discord only for the identity (`identify`). The bot looks up the role, and anyone without it is turned away.
 3. **Share** uploads the samples R2 does not have yet, then the project, then records the new version. From then on **Save** updates the cloud too. A failed upload never leaves a half-saved project.
 4. The home screen gets a **Shared** tab next to Projects. Opening one downloads the project, and its samples come through a new step in `ChainedSampleProvider`.
 5. The last 10 versions are kept and can be opened as a copy.
@@ -59,8 +62,8 @@ Imported samples are named after their content, so the same beat in five project
 
 ## Stage 2: invites
 
-1. **Invite** lists the crew members who have logged in once. Pick a person, then `can edit` or `can listen`.
-2. The project shows up in their **Shared** tab. No email is needed.
+1. **Invite** makes a link, for `can edit` or `can listen`. It ends after 7 days and can be switched off.
+2. Whoever opens it logs in, needs the role, and then has the project in their **Shared** tab. A leaked link is useless without the role.
 3. Opening a project for editing reserves it. Others see "open by <name>" and can listen or make a copy. The reservation ends when the tab closes, or after 3 minutes without a sign of life.
 4. Every save names the version it started from. If someone saved in between, the app offers to save a copy. Nothing is overwritten.
 
@@ -78,7 +81,7 @@ Any saved edit starts the count again. A daily job in the Worker does the check.
 So nobody loses a song:
 
 - **Keep** starts the count again without an edit.
-- The prompt only reaches people who open Darklabs, so the Worker also posts to a Discord channel on day 14 and day 27 (a webhook, no bot).
+- The prompt only reaches people who open Darklabs, so the bot also pings everyone in the project in a Discord channel on day 14 and day 27.
 - Everyone who opens a shared project keeps a copy in their browser, so the cloud copy is never the only one.
 - A deleted project can be restored for 7 more days.
 
@@ -95,7 +98,7 @@ Solo projects have no cloud copy, so saving one reminds the user to export a bun
 1. The hidden live rooms come back, joined through the project instead of a room name. `YSync` and its conflict handling stay as they are.
 2. A Durable Object replaces `packages/server/yjs-server`. It checks the cookie and the member's rights, and it stores the room, so it survives when everyone leaves.
 3. New recordings are uploaded to R2 and the others load them from there. The direct transfer between browsers and openDAW's servers are not used.
-4. Names and colors come from the Discord account. Chat, calls and the room statistics are left out.
+4. Names come from the Discord account, everyone picks a color. Chat, calls and the room statistics are left out.
 5. Listeners are read-only on the server, not only in the app.
 6. The room saves a normal version every few minutes and when the last person leaves.
 
@@ -120,14 +123,14 @@ It says today that there are no accounts and that we never receive any music. Th
 
 ## Setup by the owner
 
-1. Discord: create an app in the developer portal, add the login address of the site, note the server id and the role id.
+1. Discord: create an app with a bot in the developer portal, add the login address of the site, invite the bot to the server, note the ids of the server, the role and the reminder channel.
 2. Cloudflare: turn on R2, create one bucket and one database.
-3. Cloudflare: connect the Worker to the GitHub repo, link it to the Pages project, and store the Discord secret there.
+3. Cloudflare: connect the Worker to the GitHub repo, link it to the Pages project, and store the Discord secret and the bot token there.
 
 ## Open points to check first
 
 - The site is deployed from the `cloudflare` branch. A test Function has to show that Pages runs it from there.
-- The site is sent with `Cross-Origin-Embedder-Policy: require-corp`. Discord's pictures may be blocked by that, then the Worker passes them on.
+- The site is sent with `Cross-Origin-Embedder-Policy: require-corp`. The login window has to work with it.
 - Projects with own soundfonts need those uploaded like samples.
 
 ## Order of work

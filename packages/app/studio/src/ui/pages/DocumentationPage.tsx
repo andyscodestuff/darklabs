@@ -37,6 +37,7 @@ export const DocumentationPage: PageFactory<StudioService> = ({lifecycle, servic
                 <a href="#exporting-project-bundles">Exporting project bundles</a>
                 <a href="#importing-project-bundles">Importing project bundles</a>
                 <a href="#exporting-a-finished-song">Exporting a finished song</a>
+                <a href="#working-together">Working together</a>
                 <a href="#migrating-from-bandlab">Migrating from BandLab</a>
             </nav>
             <section id="saving-projects">
@@ -45,8 +46,8 @@ export const DocumentationPage: PageFactory<StudioService> = ({lifecycle, servic
                     Mac). The first time, it asks for a name. After that it saves over the same project.</p>
                 <Shot name="save" alt="The Save button at the top right of the studio" width={1280} height={360}/>
                 <p>Want a second version? Open the menu at the top left and pick <b>Save As...</b></p>
-                <p className="note">Projects are saved in this browser, on this device. They are not uploaded anywhere.
-                    If you clear your browser data they are gone, so export a bundle of anything you care about.</p>
+                <p className="note">Projects are saved in this browser, on this device. Only the ones
+                    you <a href="#working-together">share</a> are uploaded. If you clear your browser data they are gone, so export a bundle of anything you care about.</p>
             </section>
             <section id="loading-projects">
                 <h2>Loading projects</h2>
@@ -83,6 +84,49 @@ export const DocumentationPage: PageFactory<StudioService> = ({lifecycle, servic
                 <p>Need a smaller file? Set <b>Format</b> to <b>MP3</b>. The first time you export an MP3 or FLAC, Darklabs
                     downloads a converter (FFmpeg, about 30 MB), so give it a moment.</p>
                 <p>Want every track as its own file? Pick <b>Stems...</b> instead. You get a ZIP with one WAV per track.</p>
+            </section>
+            <section id="working-together">
+                <h2>Working together</h2>
+                <p>Share a project and your people can open it, change it and save it back. Everybody needs the
+                    Darklabs role on our Discord server and logs in with Discord. Making music on your own needs no login.</p>
+                <p className="note"><b>One person edits at a time. When you are done, always:</b><br/>
+                    1. Hit <b>Save</b>, and wait until the button next to it says <b>Shared</b> again.<br/>
+                    2. Click the <b>Darklabs logo</b> at the top left to go back to the home screen.<br/>
+                    Until you do, everybody else sees that you are still editing and can't work on it.</p>
+                <Shot name="collab-done" alt="The Darklabs logo at the top left, the Save and Shared buttons at the top right"
+                      width={1280} height={300}/>
+                <h3>Share and invite</h3>
+                <ol>
+                    <li>Open your project and click <b>Share</b> at the top right. Log in if it asks you to.</li>
+                    <li>The button now says <b>Shared</b>. Click it, pick <b>Invite...</b> and hit <b>Copy link</b>.</li>
+                    <li>Send the link to whoever should join. Everybody who opens it can edit.</li>
+                </ol>
+                <Shot name="collab-menu" alt="The Shared menu with Invite, Members, Reset invite link, Versions and Stop sharing"
+                      width={1280} height={420}/>
+                <p>A project always has the same link. It works for 7 days after you last clicked <b>Invite...</b>, and
+                    <b>Reset invite link...</b> makes the old one stop working. Under <b>Members...</b> you see who is
+                    in, and the owner can remove people.</p>
+                <h3>Join a project</h3>
+                <p>Open the link and log in. From then on the project is on your home screen under <b>Shared</b>, so you
+                    need the link only once.</p>
+                <Shot name="collab-tab" alt="The Shared tab on the home screen, showing who is editing" width={1280} height={340}/>
+                <h3>When somebody else is editing</h3>
+                <p>You see who it is, and you have two options:</p>
+                <ol>
+                    <li><b>Listen</b> opens the last save. What you save stays in your browser, not in the shared project.</li>
+                    <li><b>Make a local copy</b> gives you a project of your own. Hit <b>Save</b> to keep it.</li>
+                </ol>
+                <Shot name="collab-editing" alt="The window that says who is editing, with Make a local copy and Listen"
+                      width={1280} height={420}/>
+                <p>To edit it yourself, ask them to save and go back to the home screen, then open it again.</p>
+                <h3>If somebody walks away</h3>
+                <p>After 2 minutes without touching anything, Darklabs saves the shared project for them. After 5 minutes
+                    it frees the project, so somebody else can edit. Playing or recording doesn't count as walking away.
+                    If the browser crashes or the computer goes to sleep, the project is free after about 3 minutes, but
+                    changes made since the last save may not have made it to the cloud.</p>
+                <h3>Get an older version back</h3>
+                <p>Click <b>Shared</b> and pick <b>Versions...</b> It keeps the last 10 saves, plus the last one of each
+                    day for a week. An older version opens as a copy, so the shared project stays as it is.</p>
             </section>
             <section id="migrating-from-bandlab">
                 <h2>Migrating from BandLab</h2>

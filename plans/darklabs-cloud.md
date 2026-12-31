@@ -75,12 +75,20 @@ Imported samples are named after their content, so the same beat in five project
 
 Any saved edit starts the count again. A daily job in the Worker does the check.
 
-Proposed, not decided yet:
+So nobody loses a song:
 
 - **Keep** starts the count again without an edit.
 - The prompt only reaches people who open Darklabs, so the Worker also posts to a Discord channel on day 14 and day 27 (a webhook, no bot).
 - Everyone who opens a shared project keeps a copy in their browser, so the cloud copy is never the only one.
 - A deleted project can be restored for 7 more days.
+
+## Export reminder for solo projects
+
+Solo projects have no cloud copy, so saving one reminds the user to export a bundle. It needs no backend and can be built before stage 1.
+
+- A small message after the save with an **Export** button. It never blocks the save.
+- Shown on the first save of a project, then at most once a week, and only if it changed since the last export.
+- Shared projects do not show it.
 
 ## Stage 3: live editing
 

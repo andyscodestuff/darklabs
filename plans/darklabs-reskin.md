@@ -86,4 +86,4 @@ Two "Auto" buttons in the header, next to the tempo and the key (`ProjectAnalysi
 
 ## Documentation
 
-`/documentation` explains saving, loading, bundles and the move from BandLab. The screenshots show a made-up project. The extension ZIP is packed in the browser from `tools/bandlab-export`, so it cannot fall behind the code.
+`/documentation` explains saving, loading, bundles, exporting a song and the move from BandLab. The screenshots show a made-up project. The extension ZIP is packed in the browser from `tools/bandlab-export`, so it cannot fall behind the code.

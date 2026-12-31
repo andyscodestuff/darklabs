@@ -36,6 +36,7 @@ export const DocumentationPage: PageFactory<StudioService> = ({lifecycle, servic
                 <a href="#loading-projects">Loading projects</a>
                 <a href="#exporting-project-bundles">Exporting project bundles</a>
                 <a href="#importing-project-bundles">Importing project bundles</a>
+                <a href="#exporting-a-finished-song">Exporting a finished song</a>
                 <a href="#migrating-from-bandlab">Migrating from BandLab</a>
             </nav>
             <section id="saving-projects">
@@ -60,13 +61,26 @@ export const DocumentationPage: PageFactory<StudioService> = ({lifecycle, servic
                     move to another computer, or to send the project to someone.</p>
                 <p>Click <b>Export</b> at the top right, pick <b>Project File...</b> and hit <b>Save</b>.</p>
                 <Shot name="export-bundle" alt="The Export menu with Project File selected" width={1280} height={360}/>
-                <p className="note">Just want the finished song? Pick <b>Mixdown...</b> instead.</p>
+                <p className="note">Just want the song itself? See <a href="#exporting-a-finished-song">Exporting a finished
+                    song</a>.</p>
             </section>
             <section id="importing-project-bundles">
                 <h2>Importing project bundles</h2>
                 <p>Click <b>Open Bundle</b> on the home screen and pick the <b>.odb</b> file.</p>
                 <Shot name="import-bundle" alt="The Open Bundle button on the home screen" width={1280} height={300}/>
                 <p>Then hit <b>Save</b> to keep it in this browser.</p>
+            </section>
+            <section id="exporting-a-finished-song">
+                <h2>Exporting a finished song</h2>
+                <p>This turns your project into one audio file you can upload or send to people.</p>
+                <ol>
+                    <li>Click <b>Export</b> at the top right and pick <b>Mixdown...</b></li>
+                    <li>Leave <b>Section</b> on <b>Entire song</b> and <b>Format</b> on <b>WAV</b>, the best quality.</li>
+                    <li>Set <b>Bit Depth</b> to <b>24 Bit</b>. Some sites and players can't read 32 Bit Float.</li>
+                    <li>Hit <b>Export</b>, wait for it to finish, then hit <b>Save</b>.</li>
+                </ol>
+                <Shot name="export-song" alt="The Export Mixdown window with its Export button" width={1280} height={580}/>
+                <p>Want every track as its own file? Pick <b>Stems...</b> instead. You get a ZIP with one WAV per track.</p>
             </section>
             <section id="migrating-from-bandlab">
                 <h2>Migrating from BandLab</h2>

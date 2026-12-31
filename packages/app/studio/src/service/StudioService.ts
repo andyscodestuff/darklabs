@@ -96,6 +96,7 @@ import type {ChatService} from "@/chat/ChatService"
 import {CallService} from "@/call/CallService"
 import {FollowService} from "@/follow/FollowService"
 import {StudioAssetCache} from "@/storage/StudioAssetCache"
+import {CloudAccount} from "@/cloud/CloudAccount"
 
 /**
  * I am just piling stuff after stuff in here to boot the environment.
@@ -150,6 +151,7 @@ export class StudioService implements ProjectEnv {
     readonly engine = new EngineFacade()
     readonly engineErrors = new Notifier<Event>()
     readonly presets = new PresetService(this)
+    readonly cloudAccount = new CloudAccount()
     readonly materialAnalyzer = new AudioMaterialAnalyzer(STRETCH_WASM_URL)
 
     readonly #softwareKeyboardLifeCycle = new Terminator()

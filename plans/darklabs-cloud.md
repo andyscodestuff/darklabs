@@ -12,10 +12,10 @@ Out of scope: chat, calls (the crew is on Discord), public sign-up, payments, ph
 
 - **Login:** Discord only. No passwords, no emails.
 - **Who gets in:** members of our Discord server with one role. Our Discord bot checks it at login and again once a day, so taking the role away ends the access within a day.
-- **The bot** has no server of its own. The Worker uses its token to check roles and to post the reminders, so it shows as offline in Discord.
+- **The bot** has no server of its own. The backend uses its token to check roles and to post the reminders, so it shows as offline in Discord.
 - **What we store about a person:** Discord id and username, nothing else from Discord. The id is needed for the role check, the pings, and because usernames can change.
-- **Backend:** one Cloudflare Worker with D1 (database), R2 (files) and later a Durable Object per live project.
-- **Same address:** the site forwards `/api/*` to the Worker, so the login cookie works without cross-site tricks.
+- **Backend:** a Pages Function with D1 (database) and R2 (files). A separate Worker comes later for the two things Pages cannot do: the daily clean-up and a Durable Object per live project.
+- **Same address:** the function answers `/api/*` on the site itself, so the login cookie works without cross-site tricks.
 - **Local first:** projects are still saved in the browser, and the app works without the cloud.
 - **Only shared projects go to the cloud.** Solo projects stay in the browser, bundles are their backup.
 - **Unused shared projects are deleted** 30 days after the last edit, with a prompt to export after 14 days.
@@ -25,13 +25,13 @@ Out of scope: chat, calls (the crew is on Discord), public sign-up, payments, ph
 ```
 darklabs.pages.dev
   /            the app, as today
-  /api/*       small Pages Function, passes everything on to the Worker
+  /api/*       Pages Function: login, projects, files
                  D1   users, sessions, projects, members, versions, samples
                  R2   projects/<id>/<version>.od, covers, samples/<id>
                  Durable Object   one live room per project (stage 3)
 ```
 
-- The Worker lives in `packages/server/cloud`. Cloudflare builds it from the GitHub repo, so no deploy token is stored in GitHub.
+- The code lives in `packages/server/cloud`. `scripts/pages.mjs` puts the bundled function next to the site, so it deploys with it.
 - `_routes.json` limits the Function to `/api/*`. The app's own files do not use up the free requests.
 - The Discord secret and the bot token are stored in Cloudflare only.
 
@@ -50,7 +50,7 @@ darklabs.pages.dev
 
 ## Stage 1: login and sharing
 
-1. **Log in with Discord** on the home screen, in a separate window. An open project stays open. The SoundCloud login in `CloudAuthManager` already works this way (window plus `BroadcastChannel`), but here the Worker does the exchange and sets an `HttpOnly` cookie.
+1. **Log in with Discord** on the home screen, in a separate window. An open project stays open. The SoundCloud login in `CloudAuthManager` already works this way (window plus `BroadcastChannel`), but here the backend does the exchange and sets an `HttpOnly` cookie.
 2. Login asks Discord only for the identity (`identify`). The bot looks up the role, and anyone without it is turned away.
 3. **Share** uploads the samples R2 does not have yet, then the project, then records the new version. From then on **Save** updates the cloud too. A failed upload never leaves a half-saved project.
 4. The home screen gets a **Shared** tab next to Projects. Opening one downloads the project, and its samples come through a new step in `ChainedSampleProvider`.
@@ -76,7 +76,7 @@ Imported samples are named after their content, so the same beat in five project
 | 14 | everyone in the project gets a prompt: **Export**, or **Keep** |
 | 30 | the project is deleted from the cloud |
 
-Any saved edit starts the count again. A daily job in the Worker does the check.
+Any saved edit starts the count again. A daily job in the later Worker does the check.
 
 So nobody loses a song:
 
@@ -125,7 +125,7 @@ It says today that there are no accounts and that we never receive any music. Th
 
 1. Discord: create an app with a bot in the developer portal, add the login address of the site, invite the bot to the server, note the ids of the server, the role and the reminder channel.
 2. Cloudflare: turn on R2, create one bucket and one database.
-3. Cloudflare: connect the Worker to the GitHub repo, link it to the Pages project, and store the Discord secret and the bot token there.
+3. Cloudflare: bind the database to the Pages project as `DB` and store `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_SERVER_ID` and `DISCORD_ROLE_ID` there. `/api/health` lists what is missing.
 
 ## Open points to check first
 
@@ -138,7 +138,7 @@ It says today that there are no accounts and that we never receive any music. Th
 Each step is its own small change and leaves the app working:
 
 1. Test Function on `/api/health`
-2. Worker, database and Discord login
+2. Database and Discord login
 3. Upload and download, with the 9 GB stop
 4. Share, Shared tab, versions, privacy page
 5. Invites and reservations

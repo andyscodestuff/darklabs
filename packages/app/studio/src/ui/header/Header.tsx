@@ -24,6 +24,7 @@ import {AutoButton} from "@/ui/header/AutoButton"
 import {ProjectAnalysis} from "@/service/ProjectAnalysis"
 import {ProjectTitle} from "@/ui/header/ProjectTitle"
 import {SaveControls} from "@/ui/header/SaveControls"
+import {AccountControls} from "@/ui/header/AccountControls"
 import {MasterControls} from "@/ui/header/MasterControls"
 import {ViewsMenu} from "@/ui/header/ViewsMenu"
 import {TourAnchors} from "@/ui/tour/TourAnchors"
@@ -82,7 +83,10 @@ export const Header = ({lifecycle, service}: Construct) => {
                     </div>
                 </div>
                 <ProjectTitle lifecycle={lifecycle} service={service}/>
-                <SaveControls lifecycle={lifecycle} service={service}/>
+                <div className="right">
+                    <SaveControls lifecycle={lifecycle} service={service}/>
+                    <AccountControls lifecycle={lifecycle} account={service.cloudAccount}/>
+                </div>
             </div>
             <div className="tools">
                 <div>

@@ -43,7 +43,7 @@ jobs:
           # with CI on, vite builds for the folders of openDAW's own server
           CI: false
         run: |
-          npx turbo run build --filter=@opendaw/app-studio
+          npx turbo run build --filter=@opendaw/app-studio --filter=@opendaw/cloud
           npm run pages
 
       - name: Publish to the cloudflare branch

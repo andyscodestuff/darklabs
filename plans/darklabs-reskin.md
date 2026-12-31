@@ -83,3 +83,7 @@ Two "Auto" buttons in the header, next to the tempo and the key (`ProjectAnalysi
 - EQ3-M: the bands were estimated from a mixdown, shelves at 100 Hz and 8 kHz fit far better than at 320 Hz and 3.2 kHz.
 - Not imported yet, always listed: mastering, the shared reverb send, automation, MIDI and drum patterns, clip speed and pitch, and the effects without a counterpart (`compr1176`, `backCompr`, `la2aCompr`, `reverbHybrid`, `univerb`, `bossCE5`, `autoPan`, `beatSyncDelay2`, `overdrive`).
 - The lyrics and the list land in Lyrics/Notes.
+
+## Documentation
+
+`/documentation` explains saving, loading, bundles and the move from BandLab. The screenshots show a made-up project. The extension ZIP is packed in the browser from `tools/bandlab-export`, so it cannot fall behind the code.

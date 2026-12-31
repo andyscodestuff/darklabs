@@ -287,7 +287,8 @@ export const Footer = ({lifecycle, service}: Construct) => {
                  })}/>
             </div>
             <div className="legal">
-                <LocalLink href="/privacy">Privacy</LocalLink> · <LocalLink href="/imprint">Imprint</LocalLink>
+                <LocalLink href="/documentation">Documentation</LocalLink> · <LocalLink
+                    href="/privacy">Privacy</LocalLink> · <LocalLink href="/imprint">Imprint</LocalLink>
             </div>
             <PanelTabs lifecycle={lifecycle} service={service} tabs={[
                 panelTab(service, "Lyrics/Notes", IconSymbol.Lyrics, PanelType.Notepad),

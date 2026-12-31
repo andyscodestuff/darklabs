@@ -4,7 +4,6 @@ import {IconSymbol} from "@opendaw/studio-enums"
 import type {StudioService} from "@/service/StudioService"
 import {Workspace} from "@/ui/workspace/Workspace"
 import {DefaultWorkspace} from "@/ui/workspace/Default"
-import {openManual} from "@/ui/manuals"
 import {LiveRooms} from "@/service/LiveRooms"
 import {NeuralDemux} from "@/service/NeuralDemux"
 import {SpotlightEntry} from "@/ui/spotlight/SpotlightEntry"
@@ -30,7 +29,7 @@ export namespace SpotlightStudioEntries {
             {name: "Dashboard", keywords: ["Home", "Projects"], icon: IconSymbol.OpenDAW, open: () => service.switchScreen("dashboard")},
             {name: "Preferences", keywords: ["Settings"], icon: IconSymbol.System, open: navigate("/preferences")},
             {name: "Storage", keywords: ["Samples", "Files"], icon: IconSymbol.Folder, open: navigate("/storage")},
-            {name: "Manuals", keywords: ["Help", "Documentation"], icon: IconSymbol.Book, open: () => openManual("/manuals/")},
+            {name: "Documentation", keywords: ["Help", "Manuals"], icon: IconSymbol.Book, open: navigate("/documentation")},
             {name: "Privacy", keywords: [], icon: IconSymbol.Lock, open: navigate("/privacy")},
             {name: "Imprint", keywords: [], icon: IconSymbol.Info, open: navigate("/imprint")}
         ]

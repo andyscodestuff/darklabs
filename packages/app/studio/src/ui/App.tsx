@@ -13,6 +13,7 @@ import {ColorsPage} from "@/ui/pages/ColorsPage"
 import {Header} from "@/ui/header/Header"
 import {ErrorsPage} from "@/ui/pages/ErrorsPage.tsx"
 import {ImprintPage} from "@/ui/pages/ImprintPage.tsx"
+import {DocumentationPage} from "@/ui/pages/DocumentationPage"
 import {GraphPage} from "@/ui/pages/GraphPage"
 import {SignalGraphPage} from "@/ui/pages/SignalGraphPage"
 import {OpenBundlePage} from "@/ui/pages/OpenBundlePage"
@@ -96,6 +97,7 @@ export const App = (service: StudioService) => {
                     {path: "/preferences", factory: PreferencesPage},
                     {path: "/storage", factory: StoragePage},
                     {path: "/storage/samples", factory: SampleFormatsPage},
+                    {path: "/documentation", factory: DocumentationPage},
                     {path: "/imprint", factory: ImprintPage},
                     {path: "/privacy", factory: PrivacyPage},
                     {path: "/changelog", factory: ChangelogPage},

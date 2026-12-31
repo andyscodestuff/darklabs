@@ -4,7 +4,7 @@
 
 ## Goal
 
-A small crew logs in with Discord, saves projects to the cloud, invites each other and later edits together live. It stays free. Everyone else keeps using Darklabs as today, without a login.
+A small crew logs in with Discord, shares projects through the cloud and later edits together live. It stays free. Everyone else keeps using Darklabs as today, without a login.
 
 Out of scope: chat, calls (the crew is on Discord), public sign-up, payments, phones.
 
@@ -14,7 +14,9 @@ Out of scope: chat, calls (the crew is on Discord), public sign-up, payments, ph
 - **Who gets in:** members of our Discord server with one role. Checked at login and again once a day, so taking the role away ends the access within a day.
 - **Backend:** one Cloudflare Worker with D1 (database), R2 (files) and later a Durable Object per live project.
 - **Same address:** the site forwards `/api/*` to the Worker, so the login cookie works without cross-site tricks.
-- **Local first:** projects are still saved in the browser. The cloud is a copy on top, and the app works without it.
+- **Local first:** projects are still saved in the browser, and the app works without the cloud.
+- **Only shared projects go to the cloud.** Solo projects stay in the browser, bundles are their backup.
+- **Unused shared projects are deleted** 30 days after the last edit, with a prompt to export after 14 days.
 
 ## How it fits together
 
@@ -43,26 +45,42 @@ darklabs.pages.dev
 | `samples` | id, size, name, length, finished upload or not |
 | `version_samples` | which version uses which sample |
 
-## Stage 1: login and cloud saves
+## Stage 1: login and sharing
 
 1. **Log in with Discord** on the home screen, in a separate window. An open project stays open. The SoundCloud login in `CloudAuthManager` already works this way (window plus `BroadcastChannel`), but here the Worker does the exchange and sets an `HttpOnly` cookie.
 2. The Worker asks Discord for the user's roles in our server (`guilds.members.read`) and turns away anyone without the role.
-3. **Save to cloud** uploads the samples R2 does not have yet, then the project, then records the new version. A failed upload never leaves a half-saved project.
-4. The home screen gets a **Cloud** tab next to Projects. Opening one downloads the project, and its samples come through a new step in `ChainedSampleProvider`.
+3. **Share** uploads the samples R2 does not have yet, then the project, then records the new version. From then on **Save** updates the cloud too. A failed upload never leaves a half-saved project.
+4. The home screen gets a **Shared** tab next to Projects. Opening one downloads the project, and its samples come through a new step in `ChainedSampleProvider`.
 5. The last 10 versions are kept and can be opened as a copy.
 
 Imported samples are named after their content, so the same beat in five projects is stored once.
 
-**Done when:** a project saved on one computer opens on another with the same sound, and someone without the role gets nothing.
+**Done when:** a shared project opens on another computer with the same sound, a solo project never leaves the browser, and someone without the role gets nothing.
 
 ## Stage 2: invites
 
 1. **Invite** lists the crew members who have logged in once. Pick a person, then `can edit` or `can listen`.
-2. The project shows up for them under **Shared with me**. No email is needed.
+2. The project shows up in their **Shared** tab. No email is needed.
 3. Opening a project for editing reserves it. Others see "open by <name>" and can listen or make a copy. The reservation ends when the tab closes, or after 3 minutes without a sign of life.
 4. Every save names the version it started from. If someone saved in between, the app offers to save a copy. Nothing is overwritten.
 
 **Done when:** two people pass a project back and forth without losing an edit, even if one of them goes offline halfway.
+
+## Clean-up of unused shared projects
+
+| Days since the last edit | What happens |
+|---|---|
+| 14 | everyone in the project gets a prompt: **Export**, or **Keep** |
+| 30 | the project is deleted from the cloud |
+
+Any saved edit starts the count again. A daily job in the Worker does the check.
+
+Proposed, not decided yet:
+
+- **Keep** starts the count again without an edit.
+- The prompt only reaches people who open Darklabs, so the Worker also posts to a Discord channel on day 14 and day 27 (a webhook, no bot).
+- Everyone who opens a shared project keeps a copy in their browser, so the cloud copy is never the only one.
+- A deleted project can be restored for 7 more days.
 
 ## Stage 3: live editing
 
@@ -84,7 +102,7 @@ Imported samples are named after their content, so the same beat in five project
 | One upload | 100 MB | larger samples are sent in parts |
 | D1 | 500 MB per database | only names and lists |
 
-R2 charges beyond 10 GB, the other limits only refuse. A test import with 29 recordings (7.4 minutes of audio) takes about 127 MB, because samples are stored as 32 bit float WAV. 9 GB holds about 70 such projects. A stereo recording passes 100 MB after about 4 minutes 20 seconds, so sending in parts is needed from the start.
+R2 charges beyond 10 GB, the other limits only refuse. A test import with 29 recordings (7.4 minutes of audio) takes about 127 MB, because samples are stored as 32 bit float WAV. 9 GB holds about 70 such projects, and only shared ones count. A stereo recording passes 100 MB after about 4 minutes 20 seconds, so sending in parts is needed from the start.
 
 Deleting a project removes the samples no other version uses, one day later. If space gets tight, lossless compression comes next.
 
@@ -111,6 +129,7 @@ Each step is its own small change and leaves the app working:
 1. Test Function on `/api/health`
 2. Worker, database and Discord login
 3. Upload and download, with the 9 GB stop
-4. Save to cloud, Cloud tab, versions, privacy page
-5. Invites, Shared with me, reservations
-6. Room server, then live editing in the app
+4. Share, Shared tab, versions, privacy page
+5. Invites and reservations
+6. Clean-up with the prompt
+7. Room server, then live editing in the app

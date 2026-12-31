@@ -69,6 +69,15 @@ export namespace Schema {
                 client TEXT NOT NULL,
                 seen_at INTEGER NOT NULL
             )`
+        ],
+        [
+            "DROP TABLE IF EXISTS invites",
+            // one link per project, readable so that it can be shown again
+            `CREATE TABLE invites (
+                project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+                code TEXT NOT NULL UNIQUE,
+                expires_at INTEGER NOT NULL
+            )`
         ]
     ]
 

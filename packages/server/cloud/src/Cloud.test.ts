@@ -50,6 +50,17 @@ describe("Cloud", () => {
         expect((await session()).user).toBeNull()
     })
 
+    it("returns to the invite after its login", async () => {
+        const {send, discord} = await setup()
+        const state = async () => new URL((await send("/api/auth/login?invite")).headers.get("Location")!).searchParams.get("state")
+        discord.member = {status: 200, body: {roles: []}}
+        expect(await (await send(`/api/auth/callback?code=abc&state=${await state()}`)).text()).toContain('href="/invite"')
+        discord.member = {status: 200, body: {roles: ["role"]}}
+        const response = await send(`/api/auth/callback?code=abc&state=${await state()}`)
+        expect([response.status, response.headers.get("Location")]).toEqual([302, "/invite"])
+        expect((await (await send("/api/session")).json<any>()).user).not.toBeNull()
+    })
+
     it("refuses a callback that this browser did not start", async () => {
         const {send, discord, jar} = setup()
         expect(await (await send("/api/auth/callback?code=abc&state=forged")).text()).toContain("didn't work")

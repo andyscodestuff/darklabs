@@ -96,9 +96,9 @@ export namespace ProjectRoutes {
             return json({})
         }
         switch (`${request.method} ${action ?? ""}`) {
-            case "POST invites": return json({code: await Invites.create(env, id)})
+            case "POST invites": return json({code: await Invites.link(env, id)})
             case "DELETE invites":
-                await Invites.removeAll(env, id)
+                await Invites.reset(env, id)
                 return json({})
             case "GET members": return json({members: await Members.list(env, id, userId)})
             case "DELETE members":

@@ -46,7 +46,7 @@ darklabs.pages.dev
 | `versions` | project, number, file, size, name and notes, when and by whom it was saved |
 | `assets` | samples, soundfonts, plugins and covers: id, kind, size, finished upload or not |
 | `version_assets` | which version uses which asset |
-| `invites` | hash of the code, project, end date |
+| `invites` | project, its one code, end date |
 | `editors` | which tab edits a project, last sign of life |
 
 ## Stage 1: login and sharing
@@ -65,9 +65,9 @@ Imported samples are named after their content, so the same beat in five project
 
 ## Stage 2: invites
 
-1. **Invite** makes a link that lets people edit. To let others only listen, export the song. The link works for 7 days, for everybody who gets it, and can be switched off.
-2. Whoever opens it logs in, needs the role, and then has the project in their **Shared** tab. A leaked link is useless without the role. The code sits behind the `#`, so it reaches no server log, and the database holds only its hash.
-3. **Members** lists who is in. The owner can remove people, which ends the open links too.
+1. **Invite** makes a link that lets people edit. To let others only listen, export the song. Each project has one link. It works for 7 days after it was last asked for, for everybody who gets it, and can be reset.
+2. Whoever opens it logs in, needs the role, and then has the project in their **Shared** tab. A leaked link is useless without the role. The code sits behind the `#`, so opening it reaches no server log. The login happens in the same tab and leads back to the invite.
+3. **Members** lists who is in. The owner can remove people, which resets the link too.
 4. One browser tab edits at a time. Others see "<name> is editing" and can listen, with saves staying in their browser, or make a local copy, which takes no cloud storage. It frees up when the tab closes, or after 3 minutes without a sign of life. The same person can move to another tab.
 
 **Done when:** two people pass a project back and forth without losing an edit, even if one of them goes offline halfway.

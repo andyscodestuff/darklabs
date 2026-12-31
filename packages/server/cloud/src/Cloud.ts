@@ -14,6 +14,8 @@ export namespace Cloud {
         status, headers: {"Cache-Control": "no-store", ...(isDefined(cookie) ? {"Set-Cookie": cookie} : {})}
     })
 
+    const InviteSuffix = "-invite"
+
     const redirectUri = (url: URL): string => `${url.origin}/api/auth/callback`
 
     const currentUser = async (request: Request, env: Env, fetcher: Fetcher): Promise<Option<DiscordUser>> =>
@@ -23,7 +25,8 @@ export namespace Cloud {
         })
 
     const login = (url: URL, env: Env): Response => {
-        const state = Sessions.randomToken()
+        // invites log in without a window of their own and go back to the invite
+        const state = `${Sessions.randomToken()}${url.searchParams.has("invite") ? InviteSuffix : ""}`
         return new Response(null, {
             status: 302,
             headers: {
@@ -38,30 +41,35 @@ export namespace Cloud {
         const done = Cookies.clear(Cookies.LoginState)
         const state = url.searchParams.get("state")
         const code = url.searchParams.get("code")
+        const forInvite = state?.endsWith(InviteSuffix) ?? false
         const expected = Cookies.read(request, Cookies.LoginState)
         if (isNull(state) || expected.isEmpty() || expected.unwrap("expected") !== state) {
-            return LoginPage.create("failed", [done])
+            return LoginPage.create("failed", [done], forInvite)
         }
-        if (url.searchParams.get("error") === "access_denied") {return LoginPage.create("cancelled", [done])}
-        if (isNull(code)) {return LoginPage.create("failed", [done])}
+        if (url.searchParams.get("error") === "access_denied") {return LoginPage.create("cancelled", [done], forInvite)}
+        if (isNull(code)) {return LoginPage.create("failed", [done], forInvite)}
         const identity = await Promises.tryCatch(Discord.identify(env, fetcher, code, redirectUri(url)))
         if (identity.status === "rejected") {
             console.error("login failed", identity.error)
-            return LoginPage.create("failed", [done])
+            return LoginPage.create("failed", [done], forInvite)
         }
         const user = identity.value
         const role = await Promises.tryCatch(Discord.hasRole(env, fetcher, user.id))
         if (role.status === "rejected") {
             console.error("role check failed", role.error)
-            return LoginPage.create("role-check-failed", [done])
+            return LoginPage.create("role-check-failed", [done], forInvite)
         }
-        if (!role.value) {return LoginPage.create("no-role", [done])}
+        if (!role.value) {return LoginPage.create("no-role", [done], forInvite)}
         const session = await Promises.tryCatch(Schema.migrate(env.DB).then(() => Sessions.create(env, user)))
         if (session.status === "rejected") {
             console.error("session failed", session.error)
-            return LoginPage.create("failed", [done])
+            return LoginPage.create("failed", [done], forInvite)
         }
-        return LoginPage.create("ok", [done, Cookies.write(Cookies.Session, session.value, Sessions.Lifetime)])
+        const cookies = [done, Cookies.write(Cookies.Session, session.value, Sessions.Lifetime)]
+        if (!forInvite) {return LoginPage.create("ok", cookies)}
+        const headers = new Headers({"Location": "/invite", "Cache-Control": "no-store"})
+        cookies.forEach(cookie => headers.append("Set-Cookie", cookie))
+        return new Response(null, {status: 302, headers})
     }
 
     const logout = async (request: Request, env: Env): Promise<Response> => {

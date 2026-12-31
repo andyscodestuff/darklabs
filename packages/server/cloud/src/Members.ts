@@ -33,7 +33,7 @@ export namespace Members {
             throw new Failure(403, "Only the owner can remove members")
         }
         if (otherId === userId) {throw new Failure(400, "Stop sharing to leave the project")}
-        await Invites.removeAll(env, projectId)
+        await Invites.reset(env, projectId)
         await remove(env, projectId, otherId)
     }
 }

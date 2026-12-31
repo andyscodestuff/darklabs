@@ -93,10 +93,10 @@ export namespace CloudApi {
     export const leaveProject = (id: UUID.String): Promise<void> =>
         request("DELETE", `projects/${id}`).then(EmptyExec)
 
-    export const createInvite = (id: UUID.String): Promise<string> =>
+    export const readInvite = (id: UUID.String): Promise<string> =>
         post<{ code: string }>(`projects/${id}/invites`, {}).then(({code}) => code)
 
-    export const endInvites = (id: UUID.String): Promise<void> =>
+    export const resetInvite = (id: UUID.String): Promise<void> =>
         request("DELETE", `projects/${id}/invites`).then(EmptyExec)
 
     export const acceptInvite = (code: string): Promise<UUID.String> =>

@@ -200,10 +200,9 @@ describe("Projects", () => {
 
         it("lets everybody with the link in, to edit", async () => {
             const context = await studio()
-            const {save, as, post, send, sqlite} = context
+            const {save, as, post, send} = context
             await save(P, 0)
             const code = await invite(context)
-            expect(JSON.stringify(sqlite.prepare("SELECT * FROM invites").all())).not.toContain(code)
             for (const user of ["7", "8"]) {
                 await as(user)
                 expect(await (await post(`/api/invites/${code}`, {})).json()).toEqual({id: P})
@@ -232,6 +231,28 @@ describe("Projects", () => {
             vi.useFakeTimers({now: Date.now() + 7 * Day + 1000, toFake: ["Date"]})
             await as("7")
             expect((await post(`/api/invites/${second}`, {})).status).toBe(410)
+        })
+
+        it("keeps one link per project, across saves, until it is reset or over", async () => {
+            const context = await studio()
+            const {save, as, post, send} = context
+            await save(P, 0)
+            const code = await invite(context)
+            await save(P, 1)
+            expect(await invite(context)).toBe(code)
+            const start = Date.now()
+            vi.useFakeTimers({now: start + 5 * Day, toFake: ["Date"]})
+            expect(await invite(context)).toBe(code)
+            vi.setSystemTime(start + 11 * Day)
+            await as("7")
+            expect((await post(`/api/invites/${code}`, {})).status).toBe(200)
+            expect(await invite(context)).toBe(code)
+            await send(`/api/projects/${P}/invites`, "DELETE")
+            const next = await invite(context)
+            expect(next).not.toBe(code)
+            vi.setSystemTime(start + 30 * Day)
+            await as("42")
+            expect(await invite(context)).not.toBe(next)
         })
 
         it("lets only the owner remove members, and ends their link", async () => {

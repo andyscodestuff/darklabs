@@ -31,6 +31,9 @@ export class CloudAccount {
 
     login(): boolean {return !isNull(window.open("/api/auth/login", "darklabs-login", "width=520,height=780"))}
 
+    // leaves the page and comes back to /invite
+    loginForInvite(): void {location.assign("/api/auth/login?invite")}
+
     async logout(): Promise<void> {
         await this.#send("POST", "/api/auth/logout")
         this.#clear()

@@ -42,10 +42,10 @@ export const ShareControls = ({lifecycle, service}: Construct) => {
             projectProfileService.getValue().ifSome(({uuid, meta: {name}}) => parent.addMenuItem(
                 MenuItem.default({label: "Invite..."})
                     .setTriggerProcedure(() => cloudProjects.invite(UUID.toString(uuid), name)),
-                MenuItem.default({label: "End invite links"})
-                    .setTriggerProcedure(() => cloudProjects.endInvites(UUID.toString(uuid))),
                 MenuItem.default({label: "Members..."})
                     .setTriggerProcedure(() => cloudProjects.showMembers(UUID.toString(uuid))),
+                MenuItem.default({label: "Reset invite link..."})
+                    .setTriggerProcedure(() => cloudProjects.resetInvite(UUID.toString(uuid))),
                 MenuItem.default({label: "Versions...", separatorBefore: true})
                     .setTriggerProcedure(() => cloudProjects.browseVersions(UUID.toString(uuid), name)),
                 MenuItem.default({label: "Stop sharing...", separatorBefore: true})

@@ -1,9 +1,10 @@
 import {
-    DefaultObservableValue, EmptyProcedure, Errors, isDefined, isNotNull, isNull, MutableObservableValue, Notifier, Observer, Option, Progress,
-    Nullable, RuntimeNotifier, RuntimeSignal, Subscription, Terminator, UUID
+    Arrays, DefaultObservableValue, EmptyProcedure, Errors, isAbsent, isDefined, isNotNull, isNull, MutableObservableValue, Notifier, Observer, Option, Progress,
+    Nullable, RuntimeNotifier, RuntimeSignal, Subscription, Terminator, TimeSpan, UUID
 } from "@opendaw/lib-std"
 import {Clipboard} from "@opendaw/lib-dom"
-import {Promises} from "@opendaw/lib-runtime"
+import {RouteLocation} from "@opendaw/lib-jsx"
+import {Promises, Wait} from "@opendaw/lib-runtime"
 import {
     Project, ProjectMeta, ProjectPaths, ProjectProfile, ProjectSignals, ProjectStorage, Workers
 } from "@opendaw/studio-core"
@@ -19,6 +20,8 @@ import {CloudLink} from "@/cloud/CloudLink"
 type Snapshot = Readonly<{
     uuid: UUID.Bytes, id: UUID.String, meta: ProjectMeta, file: ArrayBuffer, assets: Promise<ReadonlyArray<LocalAsset>>
 }>
+
+const PendingInvite = "darklabs-invite"
 
 type Entry = "listen" | "copy" | "take-over" | "cancel"
 
@@ -99,7 +102,7 @@ export class CloudProjects {
         const {projectProfileService, cloudAccount} = this.#service
         const link = await Promises.tryCatch(CloudLink.read(uuid))
         const linked = link.status === "resolved" && link.value.nonEmpty()
-        if (!(isShared || linked) || cloudAccount.user.isEmpty()) {return projectProfileService.load(uuid, meta)}
+        if (!isShared && (!linked || cloudAccount.user.isEmpty())) {return projectProfileService.load(uuid, meta)}
         if (!await projectProfileService.approveLosingChanges()) {return}
         if (!await this.#enter(UUID.toString(uuid), meta.name)) {return}
         this.#opening.setValue(true)
@@ -149,11 +152,11 @@ export class CloudProjects {
     }
 
     async invite(id: UUID.String, name: string): Promise<void> {
-        const {status, value: code, error} = await Promises.tryCatch(CloudApi.createInvite(id))
-        if (status === "rejected") {return this.#report("Could not create the invite", error)}
+        const {status, value: code, error} = await Promises.tryCatch(CloudApi.readInvite(id))
+        if (status === "rejected") {return this.#report("Could not get the invite link", error)}
         const approved = await RuntimeNotifier.approve({
             headline: "Invite",
-            message: `Everybody with this link and the Darklabs role can edit "${name}". It works for 7 days.\n\n`
+            message: `Everybody with this link and the Darklabs role can edit "${name}".\nIt works for 7 days from now.\n\n`
                 + `${location.origin}/invite#${code}`,
             approveText: "Copy link"
         })
@@ -161,10 +164,16 @@ export class CloudProjects {
         await Clipboard.writeText(`${location.origin}/invite#${code}`)
     }
 
-    async endInvites(id: UUID.String): Promise<void> {
-        const {status, error} = await Promises.tryCatch(CloudApi.endInvites(id))
-        if (status === "rejected") {return this.#report("Could not end the invite links", error)}
-        RuntimeNotifier.notify({message: "The invite links no longer work.", icon: "Checkbox"})
+    async resetInvite(id: UUID.String): Promise<void> {
+        const approved = await RuntimeNotifier.approve({
+            headline: "Reset Invite Link?",
+            message: "The link you sent out stops working. Members stay in the project.",
+            approveText: "Reset"
+        })
+        if (!approved) {return}
+        const {status, error} = await Promises.tryCatch(CloudApi.resetInvite(id))
+        if (status === "rejected") {return this.#report("Could not reset the invite link", error)}
+        RuntimeNotifier.notify({message: "The old link no longer works. Invite gives you a new one.", icon: "Checkbox"})
     }
 
     async showMembers(id: UUID.String): Promise<void> {
@@ -173,7 +182,7 @@ export class CloudProjects {
         await MembersDialog.show(members, async ({id: memberId, username}) => {
             const approved = await RuntimeNotifier.approve({
                 headline: "Remove Member?",
-                message: `${username} can no longer open the project. Open invite links end too.`,
+                message: `${username} can no longer open the project. The invite link changes too.`,
                 approveText: "Remove"
             })
             if (!approved) {return false}
@@ -187,38 +196,36 @@ export class CloudProjects {
         })
     }
 
-    async acceptInvite(code: string): Promise<void> {
-        const {cloudAccount} = this.#service
-        await cloudAccount.refresh()
-        if (cloudAccount.user.isEmpty()) {
+    // without a code it goes on with the invite that was interrupted by the login
+    async acceptInvite(link: string): Promise<void> {
+        await this.#acceptInvite(link.length > 1 ? link : sessionStorage.getItem(PendingInvite) ?? "")
+        if (RouteLocation.get().path === "/invite") {RouteLocation.get().replaceWith("/")}
+    }
+
+    async #acceptInvite(link: string): Promise<void> {
+        // chats like to add punctuation to a link
+        const [code] = link.match(/[0-9a-f]{32,}/) ?? Arrays.empty<string>()
+        if (isAbsent(code)) {
+            return this.#report("Could not open the invite", new Error("Part of the link is missing. Ask for it again."))
+        }
+        const {status, value: id, error} = await Promises.tryCatch(CloudApi.acceptInvite(code))
+        if (status === "rejected" && error instanceof CloudFailure && error.status === 401) {
             const approved = await RuntimeNotifier.approve({
                 headline: "You're Invited",
                 message: "Log in with Discord to open the shared project.",
                 approveText: "Log in"
             })
             if (!approved) {return}
-            if (!cloudAccount.login()) {
-                RuntimeNotifier.notify({message: "Your browser blocked the login window.", icon: "Warning"})
-                return
-            }
-            await this.#loggedIn()
+            sessionStorage.setItem(PendingInvite, code)
+            this.#service.cloudAccount.loginForInvite()
+            return Wait.timeSpan(TimeSpan.seconds(10)) // the page is about to leave
         }
-        const {status, value: id, error} = await Promises.tryCatch(CloudApi.acceptInvite(code))
+        sessionStorage.removeItem(PendingInvite)
         if (status === "rejected") {return this.#report("Could not open the invite", error)}
         this.#changes.notify()
         const content = await Promises.tryCatch(CloudApi.readVersion(id, "latest"))
         if (content.status === "rejected") {return this.#report("Could not open the project", content.error)}
         return this.open(UUID.parse(id), ProjectMeta.fromJSON(content.value.meta), true)
-    }
-
-    #loggedIn(): Promise<void> {
-        const {resolve, promise} = Promise.withResolvers<void>()
-        const subscription = this.#service.cloudAccount.user.subscribe(user => {
-            if (user.isEmpty()) {return}
-            subscription.terminate()
-            resolve()
-        })
-        return promise
     }
 
     // false when the project should not open, an unreachable cloud is handled when it is read

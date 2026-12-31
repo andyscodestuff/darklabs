@@ -80,6 +80,8 @@ export const DocumentationPage: PageFactory<StudioService> = ({lifecycle, servic
                     <li>Hit <b>Export</b>, wait for it to finish, then hit <b>Save</b>.</li>
                 </ol>
                 <Shot name="export-song" alt="The Export Mixdown window with its Export button" width={1280} height={580}/>
+                <p>Need a smaller file? Set <b>Format</b> to <b>MP3</b>. The first time you export an MP3 or FLAC, Darklabs
+                    downloads a converter (FFmpeg, about 30 MB), so give it a moment.</p>
                 <p>Want every track as its own file? Pick <b>Stems...</b> instead. You get a ZIP with one WAV per track.</p>
             </section>
             <section id="migrating-from-bandlab">

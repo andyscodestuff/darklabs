@@ -52,6 +52,7 @@ for (const name of (await readdir(assets)).filter(name => name.endsWith(".js")))
 }
 if (packed.length > 0 && patched.length === 0) {throw new Error("No worker loads the packed files")}
 await writeFile(join(target, "_headers"), Headers)
+await cp(resolve(import.meta.dirname, "../packages/server/pages"), target, {recursive: true})
 const files = (await readdir(target, {recursive: true, withFileTypes: true})).filter(entry => entry.isFile())
 for (const entry of files) {
     const {size} = await stat(join(entry.parentPath, entry.name))

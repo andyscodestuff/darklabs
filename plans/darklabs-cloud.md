@@ -54,7 +54,7 @@ darklabs.pages.dev
 2. Login asks Discord only for the identity (`identify`). The bot looks up the role, and anyone without it is turned away.
 3. **Share** uploads the samples R2 does not have yet, then the project, then records the new version. From then on **Save** updates the cloud too. A failed upload never leaves a half-saved project.
 4. The home screen gets a **Shared** tab next to Projects. Opening one downloads the project, and its samples come through a new step in `ChainedSampleProvider`.
-5. The last 10 versions are kept and can be opened as a copy.
+5. The last 10 saves are kept, plus the last save of each day for the past week. Each can be opened as a copy.
 
 Imported samples are named after their content, so the same beat in five projects is stored once.
 

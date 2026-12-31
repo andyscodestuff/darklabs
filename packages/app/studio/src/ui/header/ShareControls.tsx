@@ -1,5 +1,5 @@
 import css from "./ShareControls.sass?inline"
-import {Errors, Lifecycle, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Lifecycle, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
@@ -8,6 +8,7 @@ import {MenuItem} from "@opendaw/studio-core"
 import {Button} from "@opendaw/plugin-ui"
 import {StudioService} from "@/service/StudioService"
 import {CloudApi} from "@/cloud/CloudApi"
+import {CloudFailure} from "@/cloud/CloudFailure"
 import {Icon} from "@/ui/components/Icon"
 import {MenuButton} from "@/ui/components/MenuButton"
 
@@ -21,7 +22,7 @@ type Construct = {
 const stopSharing = async ({cloudProjects}: StudioService, id: UUID.String, name: string): Promise<void> => {
     const {status, value: projects, error} = await Promises.tryCatch(CloudApi.listProjects())
     if (status === "rejected") {
-        await RuntimeNotifier.info({headline: "Could not stop sharing", message: Errors.toString(error)})
+        await RuntimeNotifier.info({headline: "Could not stop sharing", message: CloudFailure.messageOf(error)})
         return
     }
     await cloudProjects.stopSharing(id, name, projects.find(project => project.id === id)?.members ?? 1)
@@ -39,7 +40,13 @@ export const ShareControls = ({lifecycle, service}: Construct) => {
     const sharedMenu: HTMLElement = (
         <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
             projectProfileService.getValue().ifSome(({uuid, meta: {name}}) => parent.addMenuItem(
-                MenuItem.default({label: "Versions..."})
+                MenuItem.default({label: "Invite..."})
+                    .setTriggerProcedure(() => cloudProjects.invite(UUID.toString(uuid), name)),
+                MenuItem.default({label: "End invite links"})
+                    .setTriggerProcedure(() => cloudProjects.endInvites(UUID.toString(uuid))),
+                MenuItem.default({label: "Members..."})
+                    .setTriggerProcedure(() => cloudProjects.showMembers(UUID.toString(uuid))),
+                MenuItem.default({label: "Versions...", separatorBefore: true})
                     .setTriggerProcedure(() => cloudProjects.browseVersions(UUID.toString(uuid), name)),
                 MenuItem.default({label: "Stop sharing...", separatorBefore: true})
                     .setTriggerProcedure(() => stopSharing(service, UUID.toString(uuid), name))
@@ -53,12 +60,16 @@ export const ShareControls = ({lifecycle, service}: Construct) => {
         element.classList.toggle("hidden", !cloudAccount.available.getValue())
         shareButton.classList.toggle("hidden", shared)
         sharedMenu.classList.toggle("hidden", !shared)
-        label.textContent = cloudProjects.uploading.getValue() ? "Uploading..." : "Shared"
+        label.textContent = cloudProjects.uploading.getValue()
+            ? "Uploading..."
+            : cloudProjects.editing.active.getValue() || cloudAccount.user.isEmpty() ? "Shared" : "Listening"
     }
     lifecycle.ownAll(
         cloudAccount.available.subscribe(update),
+        cloudAccount.user.subscribe(update),
         cloudProjects.shared.subscribe(update),
-        cloudProjects.uploading.subscribe(update)
+        cloudProjects.uploading.subscribe(update),
+        cloudProjects.editing.active.subscribe(update)
     )
     update()
     return element

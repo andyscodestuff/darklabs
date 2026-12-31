@@ -1,5 +1,5 @@
 import css from "./ProjectBrowser.sass?inline"
-import {DefaultObservableValue, Lifecycle, TimeSpan, UUID} from "@opendaw/lib-std"
+import {DefaultObservableValue, isNull, Lifecycle, TimeSpan, UUID} from "@opendaw/lib-std"
 import {Await, createElement, DomElement, Frag, Group, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {IconSymbol} from "@opendaw/studio-enums"
@@ -21,7 +21,7 @@ type Construct = {
 export const SharedBrowser = ({lifecycle, service}: Construct) => {
     const {cloudAccount, cloudProjects} = service
     const filter = new DefaultObservableValue("")
-    const createRow = ({id, meta: {name}, meta, savedAt, savedBy, members}: CloudProject): HTMLElement => {
+    const createRow = ({id, meta: {name}, meta, savedAt, savedBy, members, editor}: CloudProject): HTMLElement => {
         const icon: DomElement = <Icon symbol={IconSymbol.Delete} className="delete-icon"/>
         icon.onclick = () => cloudProjects.stopSharing(id, name, members)
         const time = TimeSpan.millis(savedAt - Date.now()).toUnitString()
@@ -31,10 +31,16 @@ export const SharedBrowser = ({lifecycle, service}: Construct) => {
                 <div className="labels"
                      onclick={() => cloudProjects.open(UUID.parse(id), ProjectMeta.fromJSON(meta), true)}
                      onInit={element => lifecycle.own(ContextMenu.subscribe(element, collector => collector.addItems(
+                         MenuItem.default({label: "Invite..."})
+                             .setTriggerProcedure(() => cloudProjects.invite(id, name)),
+                         MenuItem.default({label: "Members..."})
+                             .setTriggerProcedure(() => cloudProjects.showMembers(id)),
                          MenuItem.default({label: "Versions..."})
                              .setTriggerProcedure(() => cloudProjects.browseVersions(id, name)))))}>
                     <div className="name">{name}</div>
-                    <div className="time">{savedBy ?? "deleted user"}, {time}</div>
+                    <div className="time">{isNull(editor)
+                        ? `${savedBy ?? "deleted user"}, ${time}`
+                        : `${editor} is editing`}</div>
                 </div>
                 {icon}
             </Group>

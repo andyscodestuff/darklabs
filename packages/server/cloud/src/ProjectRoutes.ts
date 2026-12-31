@@ -3,7 +3,10 @@ import {Promises} from "@opendaw/lib-runtime"
 import {Assets} from "./Assets"
 import type {DiscordUser} from "./Discord"
 import type {Env} from "./Env"
+import {Editors} from "./Editors"
 import {Failure} from "./Failure"
+import {Invites} from "./Invites"
+import {Members} from "./Members"
 import {Projects} from "./Projects"
 
 export namespace ProjectRoutes {
@@ -92,6 +95,23 @@ export namespace ProjectRoutes {
             await Projects.leave(env, id, userId)
             return json({})
         }
+        switch (`${request.method} ${action ?? ""}`) {
+            case "POST invites": return json({code: await Invites.create(env, id)})
+            case "DELETE invites":
+                await Invites.removeAll(env, id)
+                return json({})
+            case "GET members": return json({members: await Members.list(env, id, userId)})
+            case "DELETE members":
+                await Members.removeOther(env, id, userId, number ?? "")
+                return json({})
+            case "PUT editor": {
+                const {client, takeOver} = await readJson<{ client: string, takeOver: boolean }>(request)
+                return json({editor: await Editors.hold(env, id, userId, requireId(client), takeOver === true)})
+            }
+            case "DELETE editor":
+                await Editors.release(env, id, requireId(number))
+                return json({})
+        }
         if (request.method !== "GET") {return Option.None}
         if (action === "assets") {return Option.wrap(await Projects.readAsset(env, id, requireId(number)))}
         if (action !== "versions") {return Option.None}
@@ -106,6 +126,9 @@ export namespace ProjectRoutes {
         const [, , area, ...path] = url.pathname.split("/")
         switch (area) {
             case "projects": return projectRoute(request, env, userId, path)
+            case "invites": return request.method === "POST"
+                ? json({id: await Invites.accept(env, path[0] ?? "", userId)})
+                : Option.None
             case "assets": return assetRoute(request, url, env, path)
             default: return Option.None
         }

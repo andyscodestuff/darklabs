@@ -16,7 +16,7 @@ export namespace Sessions {
 
     export const randomToken = (): string => toHex(crypto.getRandomValues(new Uint8Array(32)))
 
-    const hash = async (token: string): Promise<string> =>
+    export const hash = async (token: string): Promise<string> =>
         toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))))
 
     export const create = async (env: Env, {id, username}: DiscordUser): Promise<string> => {

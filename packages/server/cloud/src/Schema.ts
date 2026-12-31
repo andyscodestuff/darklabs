@@ -54,6 +54,21 @@ export namespace Schema {
                 FOREIGN KEY (project_id, version) REFERENCES versions(project_id, version) ON DELETE CASCADE
             )`,
             "CREATE INDEX IF NOT EXISTS version_assets_asset ON version_assets(asset_id)"
+        ],
+        [
+            `CREATE TABLE IF NOT EXISTS invites (
+                code_hash TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                expires_at INTEGER NOT NULL
+            )`,
+            "CREATE INDEX IF NOT EXISTS invites_project ON invites(project_id)",
+            // one row per project that is open for editing, client is the browser tab
+            `CREATE TABLE IF NOT EXISTS editors (
+                project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                client TEXT NOT NULL,
+                seen_at INTEGER NOT NULL
+            )`
         ]
     ]
 

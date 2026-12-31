@@ -1,15 +1,18 @@
 import {
-    DefaultObservableValue, EmptyProcedure, Errors, isDefined, MutableObservableValue, Notifier, Observer, Option, Progress,
-    RuntimeNotifier, RuntimeSignal, Subscription, Terminator, UUID
+    DefaultObservableValue, EmptyProcedure, Errors, isDefined, isNotNull, isNull, MutableObservableValue, Notifier, Observer, Option, Progress,
+    Nullable, RuntimeNotifier, RuntimeSignal, Subscription, Terminator, UUID
 } from "@opendaw/lib-std"
+import {Clipboard} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {
     Project, ProjectMeta, ProjectPaths, ProjectProfile, ProjectSignals, ProjectStorage, Workers
 } from "@opendaw/studio-core"
 import {Dialogs} from "@/ui/components/dialogs"
+import {MembersDialog} from "@/project/MembersDialog"
 import {StudioService} from "@/service/StudioService"
-import {CloudApi} from "@/cloud/CloudApi"
+import {CloudApi, CloudEditor} from "@/cloud/CloudApi"
 import {CloudAssets, LocalAsset} from "@/cloud/CloudAssets"
+import {CloudEditing} from "@/cloud/CloudEditing"
 import {CloudFailure} from "@/cloud/CloudFailure"
 import {CloudLink} from "@/cloud/CloudLink"
 
@@ -17,22 +20,37 @@ type Snapshot = Readonly<{
     uuid: UUID.Bytes, id: UUID.String, meta: ProjectMeta, file: ArrayBuffer, assets: Promise<ReadonlyArray<LocalAsset>>
 }>
 
+type Entry = "listen" | "copy" | "take-over" | "cancel"
+
 export class CloudProjects {
     // whether the open project is shared
     readonly shared: MutableObservableValue<boolean> = new DefaultObservableValue(false)
     readonly uploading: MutableObservableValue<boolean> = new DefaultObservableValue(false)
 
+    readonly editing: CloudEditing
+
     readonly #service: StudioService
     readonly #changes: Notifier<void>
     readonly #uploads: { last: Promise<void> }
+    readonly #opening: MutableObservableValue<boolean>
 
     constructor(service: StudioService) {
         this.#service = service
         this.#changes = new Notifier<void>()
         this.#uploads = {last: Promise.resolve()}
+        this.#opening = new DefaultObservableValue(false)
+        this.editing = new CloudEditing()
         const {projectProfileService} = service
-        projectProfileService.catchupAndSubscribe(() => this.#updateShared())
+        projectProfileService.catchupAndSubscribe(() => {
+            this.#updateShared()
+            this.#releaseClosed()
+        })
         projectProfileService.subscribeSaved(profile => this.#update(profile))
+        this.editing.lost.subscribe(owner => owner.ifSome(({username, isYou}) => RuntimeNotifier.notify({
+            message: `${isYou ? "You took" : `${username} took`} over editing${isYou ? " somewhere else" : ""}. `
+                + "Saves stay in this browser for now.",
+            icon: "Warning"
+        })))
     }
 
     subscribe(observer: Observer<void>): Subscription {return this.#changes.subscribe(observer)}
@@ -62,6 +80,7 @@ export class CloudProjects {
             this.#upload(this.#snapshot(profile), 0, value => progress.setValue(value)))
         dialog.terminate()
         if (status === "resolved") {
+            await this.#holdOpen(UUID.toString(profile.uuid))
             RuntimeNotifier.notify({message: "Shared. Save now updates the cloud too.", icon: "Checkbox"})
             return
         }
@@ -82,7 +101,17 @@ export class CloudProjects {
         const linked = link.status === "resolved" && link.value.nonEmpty()
         if (!(isShared || linked) || cloudAccount.user.isEmpty()) {return projectProfileService.load(uuid, meta)}
         if (!await projectProfileService.approveLosingChanges()) {return}
+        if (!await this.#enter(UUID.toString(uuid), meta.name)) {return}
+        this.#opening.setValue(true)
         projectProfileService.setValue(Option.None)
+        return this.#openCurrent(uuid, meta).finally(() => {
+            this.#opening.setValue(false)
+            this.#releaseClosed()
+        })
+    }
+
+    async #openCurrent(uuid: UUID.Bytes, meta: ProjectMeta): Promise<void> {
+        const {projectProfileService} = this.#service
         const progress = new DefaultObservableValue(0.0)
         const dialog = RuntimeNotifier.progress({headline: "Opening Shared Project...", progress})
         const {status, value: current, error} = await Promises.tryCatch(
@@ -115,17 +144,132 @@ export class CloudProjects {
         })
         if (selected.isEmpty()) {return}
         const {version, savedAt} = selected.unwrap()
+        if (!await this.#service.projectProfileService.approveLosingChanges()) {return}
+        return this.#openCopy(id, version, `${name} (${format.format(savedAt)})`)
+    }
+
+    async invite(id: UUID.String, name: string): Promise<void> {
+        const {status, value: code, error} = await Promises.tryCatch(CloudApi.createInvite(id))
+        if (status === "rejected") {return this.#report("Could not create the invite", error)}
+        const approved = await RuntimeNotifier.approve({
+            headline: "Invite",
+            message: `Everybody with this link and the Darklabs role can edit "${name}". It works for 7 days.\n\n`
+                + `${location.origin}/invite#${code}`,
+            approveText: "Copy link"
+        })
+        if (!approved) {return}
+        await Clipboard.writeText(`${location.origin}/invite#${code}`)
+    }
+
+    async endInvites(id: UUID.String): Promise<void> {
+        const {status, error} = await Promises.tryCatch(CloudApi.endInvites(id))
+        if (status === "rejected") {return this.#report("Could not end the invite links", error)}
+        RuntimeNotifier.notify({message: "The invite links no longer work.", icon: "Checkbox"})
+    }
+
+    async showMembers(id: UUID.String): Promise<void> {
+        const {status, value: members, error} = await Promises.tryCatch(CloudApi.listMembers(id))
+        if (status === "rejected") {return this.#report("Could not read the members", error)}
+        await MembersDialog.show(members, async ({id: memberId, username}) => {
+            const approved = await RuntimeNotifier.approve({
+                headline: "Remove Member?",
+                message: `${username} can no longer open the project. Open invite links end too.`,
+                approveText: "Remove"
+            })
+            if (!approved) {return false}
+            const removed = await Promises.tryCatch(CloudApi.removeMember(id, memberId))
+            if (removed.status === "rejected") {
+                await this.#report("Could not remove the member", removed.error)
+                return false
+            }
+            this.#changes.notify()
+            return true
+        })
+    }
+
+    async acceptInvite(code: string): Promise<void> {
+        const {cloudAccount} = this.#service
+        await cloudAccount.refresh()
+        if (cloudAccount.user.isEmpty()) {
+            const approved = await RuntimeNotifier.approve({
+                headline: "You're Invited",
+                message: "Log in with Discord to open the shared project.",
+                approveText: "Log in"
+            })
+            if (!approved) {return}
+            if (!cloudAccount.login()) {
+                RuntimeNotifier.notify({message: "Your browser blocked the login window.", icon: "Warning"})
+                return
+            }
+            await this.#loggedIn()
+        }
+        const {status, value: id, error} = await Promises.tryCatch(CloudApi.acceptInvite(code))
+        if (status === "rejected") {return this.#report("Could not open the invite", error)}
+        this.#changes.notify()
+        const content = await Promises.tryCatch(CloudApi.readVersion(id, "latest"))
+        if (content.status === "rejected") {return this.#report("Could not open the project", content.error)}
+        return this.open(UUID.parse(id), ProjectMeta.fromJSON(content.value.meta), true)
+    }
+
+    #loggedIn(): Promise<void> {
+        const {resolve, promise} = Promise.withResolvers<void>()
+        const subscription = this.#service.cloudAccount.user.subscribe(user => {
+            if (user.isEmpty()) {return}
+            subscription.terminate()
+            resolve()
+        })
+        return promise
+    }
+
+    // false when the project should not open, an unreachable cloud is handled when it is read
+    async #enter(id: UUID.String, name: string): Promise<boolean> {
+        const {status, value: editor, error} = await Promises.tryCatch(this.editing.hold(id))
+        if (status === "rejected") {
+            console.warn(error)
+            return true
+        }
+        if (isNull(editor)) {return true}
+        const choice = await this.#chooseEntry(editor)
+        switch (choice.unwrapOrElse("cancel")) {
+            case "listen": return true
+            case "copy":
+                await this.#openCopy(id, "latest", `${name} (copy)`)
+                return false
+            case "take-over": {
+                const taken = await Promises.tryCatch(this.editing.hold(id, true))
+                if (taken.status === "resolved" && isNull(taken.value)) {return true}
+                RuntimeNotifier.notify({message: "Could not take over editing. Try again.", icon: "Warning"})
+                return false
+            }
+            case "cancel": return false
+        }
+    }
+
+    #chooseEntry({username, isYou}: CloudEditor): Promise<Option<Entry>> {
+        return Dialogs.choose<Entry>(isYou ? {
+            headline: "Already Open",
+            message: "You are editing this in another tab or on another computer.\n"
+                + "If you edit here, save there first.",
+            choices: [{text: "Make a local copy", value: "copy"}, {text: "Edit here", value: "take-over"}]
+        } : {
+            headline: `${username} Is Editing This`,
+            message: `You can listen to the last save, or make a local copy of your own.\n`
+                + `While ${username} edits, your saves stay in this browser.`,
+            choices: [{text: "Make a local copy", value: "copy"}, {text: "Listen", value: "listen"}]
+        })
+    }
+
+    async #openCopy(id: UUID.String, version: number | "latest", name: string): Promise<void> {
         const {projectProfileService} = this.#service
-        if (!await projectProfileService.approveLosingChanges()) {return}
         const progress = new DefaultObservableValue(0.0)
-        const dialog = RuntimeNotifier.progress({headline: "Opening Version...", progress})
+        const dialog = RuntimeNotifier.progress({headline: "Opening Copy...", progress})
         const opened = await Promises.tryCatch(
-            this.#readVersion(id, version, `${name} (${format.format(savedAt)})`, value => progress.setValue(value)))
+            this.#readVersion(id, version, name, value => progress.setValue(value)))
         dialog.terminate()
         if (opened.status === "resolved") {
             projectProfileService.setValue(Option.wrap(opened.value))
         } else if (!Errors.isAbort(opened.error)) {
-            await this.#report("Could not open the version", opened.error)
+            await this.#report("Could not open the copy", opened.error)
         }
     }
 
@@ -140,6 +284,7 @@ export class CloudProjects {
         })
         if (!approved) {return}
         await this.#uploads.last
+        if (this.editing.holds(id)) {this.editing.release()}
         const {status, error} = await Promises.tryCatch(CloudApi.leaveProject(id))
         if (status === "rejected") {return this.#report("Could not stop sharing", error)}
         await CloudLink.remove(UUID.parse(id))
@@ -159,6 +304,23 @@ export class CloudProjects {
                 .mapOr(profile => UUID.equals(profile.uuid, uuid), false)
             if (isCurrent) {this.shared.setValue(link.nonEmpty())}
         }, error => console.warn(error))
+    }
+
+    #isOpen(id: UUID.String): boolean {
+        return this.#service.projectProfileService.getValue().mapOr(({uuid}) => UUID.toString(uuid) === id, false)
+    }
+
+    #releaseClosed(): void {
+        if (this.#opening.getValue()) {return}
+        const optProfile = this.#service.projectProfileService.getValue()
+        if (optProfile.mapOr(({uuid}) => this.editing.holds(UUID.toString(uuid)), false)) {return}
+        this.editing.release()
+    }
+
+    async #holdOpen(id: UUID.String): Promise<Nullable<CloudEditor>> {
+        const editor = await this.editing.hold(id)
+        if (!this.#isOpen(id)) {this.#releaseClosed()}
+        return editor
     }
 
     // everything is taken at once, later edits belong to the next save
@@ -193,7 +355,18 @@ export class CloudProjects {
             return
         }
         const snapshot = this.#snapshot(profile)
+        const isEditor = this.editing.holds(snapshot.id)
         this.#uploads.last = this.#uploads.last.then(async () => {
+            const held = await Promises.tryCatch(isEditor ? Promise.resolve(null) : this.#holdOpen(snapshot.id))
+            if (held.status === "rejected") {return this.#handleFailedUpdate(snapshot, held.error)}
+            if (isNotNull(held.value)) {
+                const {username, isYou} = held.value
+                RuntimeNotifier.notify({
+                    message: `Saved in this browser only, ${isYou ? "you are editing it somewhere else" : `${username} is editing`}.`,
+                    icon: "Warning"
+                })
+                return
+            }
             const {status, error} = await Promises.tryCatch(CloudLink.read(snapshot.uuid)
                 .then(link => link.nonEmpty()
                     ? this.#upload(snapshot, link.unwrap().version, Progress.Empty)
@@ -211,7 +384,7 @@ export class CloudProjects {
             this.#updateShared()
         }
         if (status === 401) {await this.#service.cloudAccount.refresh()}
-        RuntimeNotifier.notify({message: `Saved in this browser only. ${Errors.toString(error)}`, icon: "Warning"})
+        RuntimeNotifier.notify({message: `Saved in this browser only. ${CloudFailure.messageOf(error)}`, icon: "Warning"})
     }
 
     async #resolveConflict(snapshot: Snapshot): Promise<void> {
@@ -268,8 +441,9 @@ export class CloudProjects {
         RuntimeNotifier.notify({message: `Your own changes are kept as "${name}".`, icon: "Info"})
     }
 
-    async #readVersion(id: UUID.String, version: number, name: string, progress: Progress.Handler): Promise<ProjectProfile> {
-        const {assets, meta} = await CloudApi.readVersion(id, version)
+    async #readVersion(id: UUID.String, requested: number | "latest", name: string,
+                       progress: Progress.Handler): Promise<ProjectProfile> {
+        const {version, assets, meta} = await CloudApi.readVersion(id, requested)
         await CloudAssets.download(id, assets, progress)
         const project = await Project.loadAnyVersion(this.#service, await CloudApi.readProjectFile(id, version))
         const cover = assets.find(({kind}) => kind === "cover")
@@ -281,6 +455,6 @@ export class CloudProjects {
 
     async #report(headline: string, error: unknown): Promise<void> {
         console.warn(error)
-        await RuntimeNotifier.info({headline, message: Errors.toString(error)})
+        await RuntimeNotifier.info({headline, message: CloudFailure.messageOf(error)})
     }
 }

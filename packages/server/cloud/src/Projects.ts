@@ -1,7 +1,9 @@
 import {isDefined, isNull, Nullable} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import type {Env} from "./Env"
+import {Members} from "./Members"
 import {Assets} from "./Assets"
+import {Editors} from "./Editors"
 import {Failure} from "./Failure"
 
 type VersionRow = { version: number, saved_at: number }
@@ -25,21 +27,24 @@ export namespace Projects {
     export const list = async (env: Env, userId: string) => {
         const {results} = await env.DB.prepare(`SELECT projects.id, versions.version, versions.meta,
                 versions.saved_at AS savedAt, users.username AS savedBy,
-                (SELECT COUNT(*) FROM members WHERE members.project_id = projects.id) AS members
+                (SELECT COUNT(*) FROM members WHERE members.project_id = projects.id) AS members,
+                (SELECT username FROM editors JOIN users ON users.id = editors.user_id
+                    WHERE editors.project_id = projects.id AND editors.seen_at > ?1) AS editor
             FROM members AS mine
             JOIN projects ON projects.id = mine.project_id
             JOIN versions ON versions.project_id = projects.id AND versions.version = projects.version
             LEFT JOIN users ON users.id = versions.saved_by
-            WHERE mine.user_id = ? ORDER BY versions.saved_at DESC`).bind(userId)
-            .all<{ id: string, version: number, meta: string, savedAt: number, savedBy: Nullable<string>, members: number }>()
+            WHERE mine.user_id = ?2 ORDER BY versions.saved_at DESC`).bind(Editors.oldestSign(), userId).all<{
+            id: string, version: number, meta: string, savedAt: number, savedBy: Nullable<string>, members: number,
+            editor: Nullable<string>
+        }>()
         return results.map(({meta, ...rest}) => ({...rest, meta: JSON.parse(meta)}))
     }
 
-    export const requireMember = async (env: Env, projectId: string, userId: string): Promise<string> => {
-        const row = await env.DB.prepare("SELECT permission FROM members WHERE project_id = ? AND user_id = ?")
-            .bind(projectId, userId).first<{ permission: string }>()
+    export const requireMember = async (env: Env, projectId: string, userId: string): Promise<void> => {
+        const row = await env.DB.prepare("SELECT 1 FROM members WHERE project_id = ? AND user_id = ?")
+            .bind(projectId, userId).first()
         if (isNull(row)) {throw new Failure(404, "This project is not shared with you")}
-        return row.permission
     }
 
     export const latest = async (env: Env, projectId: string): Promise<number> => {
@@ -87,9 +92,7 @@ export namespace Projects {
             throw new Failure(400, "This project cannot be stored")
         }
         const current = await latest(env, projectId)
-        if (current > 0 && await requireMember(env, projectId, userId) !== "edit") {
-            throw new Failure(403, "You can only listen to this project")
-        }
+        if (current > 0) {await requireMember(env, projectId, userId)}
         if (current !== base) {throw new Failure(409, "Somebody saved a newer version")}
         if ((await Assets.missing(env, assets)).length > 0) {throw new Failure(422, "Some files are not uploaded")}
         if (await Assets.usedStorage(env) + file.byteLength > Assets.StorageLimit) {
@@ -155,7 +158,7 @@ export namespace Projects {
 
     // the last member to leave takes the project out of the cloud
     export const leave = async (env: Env, projectId: string, userId: string): Promise<void> => {
-        await env.DB.prepare("DELETE FROM members WHERE project_id = ? AND user_id = ?").bind(projectId, userId).run()
+        await Members.remove(env, projectId, userId)
         const remaining = await env.DB.prepare("SELECT 1 FROM members WHERE project_id = ? LIMIT 1").bind(projectId).first()
         if (isDefined(remaining)) {return}
         const {results} = await env.DB.prepare("SELECT file FROM versions WHERE project_id = ?")

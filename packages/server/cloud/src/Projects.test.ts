@@ -81,8 +81,8 @@ describe("Projects", () => {
         expect(files.size).toBe(2)
     })
 
-    it("keeps strangers out and listeners from saving", async () => {
-        const {send, save, upload, as, join} = await studio()
+    it("keeps strangers out", async () => {
+        const {send, save, upload, as} = await studio()
         await upload(id(2), new Uint8Array([1]))
         await save(P, 0, [id(2)])
         await as("7")
@@ -93,9 +93,6 @@ describe("Projects", () => {
         expect((await send(`/api/projects/${P}`, "DELETE")).status).toBe(404)
         expect((await save(P, 1)).status).toBe(404)
         expect((await save(P, 0)).status).toBe(404)
-        join(P, "7", "listen")
-        expect((await send(`/api/projects/${P}/versions/1/file`)).status).toBe(200)
-        expect((await save(P, 1)).status).toBe(403)
     })
 
     it("gives a file only to members of a project that uses it", async () => {
@@ -195,5 +192,128 @@ describe("Projects", () => {
         await as("7")
         const {projects} = await (await send("/api/projects")).json<any>()
         expect(projects).toMatchObject([{id: P, savedBy: null, members: 1}])
+    })
+
+    describe("invites", () => {
+        const invite = async (context: Awaited<ReturnType<typeof studio>>): Promise<string> =>
+            (await (await context.post(`/api/projects/${P}/invites`, {})).json<any>()).code
+
+        it("lets everybody with the link in, to edit", async () => {
+            const context = await studio()
+            const {save, as, post, send, sqlite} = context
+            await save(P, 0)
+            const code = await invite(context)
+            expect(JSON.stringify(sqlite.prepare("SELECT * FROM invites").all())).not.toContain(code)
+            for (const user of ["7", "8"]) {
+                await as(user)
+                expect(await (await post(`/api/invites/${code}`, {})).json()).toEqual({id: P})
+                expect((await post(`/api/invites/${code}`, {})).status).toBe(200)
+            }
+            expect((await save(P, 1)).status).toBe(200)
+            const {members} = await (await send(`/api/projects/${P}/members`)).json<any>()
+            expect(members.map(({username, isOwner, isYou}: any) => [username, isOwner, isYou]))
+                .toEqual([["wilf", true, false], ["user7", false, false], ["user8", false, true]])
+        })
+
+        it("ends after a week, when switched off, and is no use to strangers", async () => {
+            const context = await studio()
+            const {save, as, post, send} = context
+            await save(P, 0)
+            const first = await invite(context)
+            await as("7")
+            expect((await post(`/api/projects/${P}/invites`, {})).status).toBe(404)
+            expect((await post("/api/invites/guess", {})).status).toBe(410)
+            await as("42")
+            await send(`/api/projects/${P}/invites`, "DELETE")
+            await as("7")
+            expect((await post(`/api/invites/${first}`, {})).status).toBe(410)
+            await as("42")
+            const second = await invite(context)
+            vi.useFakeTimers({now: Date.now() + 7 * Day + 1000, toFake: ["Date"]})
+            await as("7")
+            expect((await post(`/api/invites/${second}`, {})).status).toBe(410)
+        })
+
+        it("lets only the owner remove members, and ends their link", async () => {
+            const context = await studio()
+            const {save, as, post, send} = context
+            await save(P, 0)
+            const code = await invite(context)
+            await as("7")
+            await post(`/api/invites/${code}`, {})
+            expect((await send(`/api/projects/${P}/members/42`, "DELETE")).status).toBe(403)
+            await as("42")
+            expect((await send(`/api/projects/${P}/members/42`, "DELETE")).status).toBe(400)
+            expect((await send(`/api/projects/${P}/members/7`, "DELETE")).status).toBe(200)
+            await as("7")
+            expect((await save(P, 1)).status).toBe(404)
+            expect((await post(`/api/invites/${code}`, {})).status).toBe(410)
+        })
+
+        it("passes the project on to who joined next", async () => {
+            const context = await studio()
+            const {save, as, post, send} = context
+            await save(P, 0)
+            const code = await invite(context)
+            await as("7")
+            await post(`/api/invites/${code}`, {})
+            await as("42")
+            await send(`/api/projects/${P}`, "DELETE")
+            await as("7")
+            const {members} = await (await send(`/api/projects/${P}/members`)).json<any>()
+            expect(members).toMatchObject([{username: "user7", isOwner: true}])
+        })
+    })
+
+    describe("editors", () => {
+        const hold = async ({send}: Awaited<ReturnType<typeof studio>>, client: number, takeOver = false) =>
+            (await (await send(`/api/projects/${P}/editor`, "PUT", Origin,
+                JSON.stringify({client: id(client), takeOver}))).json<any>()).editor
+
+        it("lets one tab edit at a time until it is released or silent", async () => {
+            const context = await studio()
+            const {save, as, join, send} = context
+            await save(P, 0)
+            await as("7")
+            await as("42")
+            join(P, "7", "edit")
+            expect(await hold(context, 1)).toBeNull()
+            expect(await hold(context, 1)).toBeNull()
+            await as("7")
+            expect(await hold(context, 2)).toEqual({username: "user42", isYou: false})
+            expect(await hold(context, 2, true)).toEqual({username: "user42", isYou: false})
+            const {projects} = await (await send("/api/projects")).json<any>()
+            expect(projects[0].editor).toBe("user42")
+            await as("42")
+            await send(`/api/projects/${P}/editor/${id(1)}`, "DELETE")
+            await as("7")
+            expect(await hold(context, 2)).toBeNull()
+            vi.useFakeTimers({now: Date.now() + 3 * 60_000 + 1, toFake: ["Date"]})
+            await as("42")
+            expect((await (await send("/api/projects")).json<any>()).projects[0].editor).toBeNull()
+            expect(await hold(context, 1)).toBeNull()
+        })
+
+        it("lets the same person move to another tab", async () => {
+            const context = await studio()
+            await context.save(P, 0)
+            await hold(context, 1)
+            expect(await hold(context, 2)).toEqual({username: "wilf", isYou: true})
+            expect(await hold(context, 2, true)).toBeNull()
+            expect(await hold(context, 1)).toEqual({username: "wilf", isYou: true})
+        })
+
+        it("is freed when the editor leaves", async () => {
+            const context = await studio()
+            const {save, as, join, send} = context
+            await save(P, 0)
+            await as("7")
+            await as("42")
+            join(P, "7", "edit")
+            await hold(context, 1)
+            await send(`/api/projects/${P}`, "DELETE")
+            await as("7")
+            expect(await hold(context, 2)).toBeNull()
+        })
     })
 })

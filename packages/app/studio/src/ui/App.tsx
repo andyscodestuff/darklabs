@@ -18,6 +18,7 @@ import {GraphPage} from "@/ui/pages/GraphPage"
 import {SignalGraphPage} from "@/ui/pages/SignalGraphPage"
 import {OpenBundlePage} from "@/ui/pages/OpenBundlePage"
 import {CommunityConnectPage, CommunityConnectRoute} from "@/ui/pages/CommunityConnectPage"
+import {InvitePage} from "@/ui/pages/InvitePage"
 import {OpenProjectPage} from "@/ui/pages/OpenProjectPage"
 import {OpenTemplatePage} from "@/ui/pages/OpenTemplatePage"
 import {DashboardPage} from "@/ui/pages/stats/DashboardPage"
@@ -103,6 +104,7 @@ export const App = (service: StudioService) => {
                     {path: "/changelog", factory: ChangelogPage},
                     {path: "/open-bundle/*", factory: OpenBundlePage},
                     {path: "/open-project", factory: OpenProjectPage},
+                    {path: "/invite", factory: InvitePage},
                     {path: "/open-template", factory: OpenTemplatePage},
                     {path: DemoModeRoute, factory: DemoModePage},
                     ...(StudioFeatures.sampleEditor ? [{path: SampleEditorRoute, factory: SampleEditorPage}] : []),

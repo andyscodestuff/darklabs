@@ -8,18 +8,23 @@ export type CloudAssetKind = "sample" | "soundfont" | "cover" | "plugin"
 export type CloudAsset = Readonly<{ id: UUID.String, kind: CloudAssetKind, meta: object }>
 
 export type CloudProject = Readonly<{
-    id: UUID.String, version: number, savedAt: number, savedBy: Nullable<string>, members: number, meta: ProjectMeta
+    id: UUID.String, version: number, savedAt: number, savedBy: Nullable<string>, members: number, meta: ProjectMeta,
+    editor: Nullable<string>
 }>
 
 export type CloudVersion = Readonly<{ version: number, savedAt: number, savedBy: Nullable<string> }>
 
 export type CloudVersionContent = Readonly<{ version: number, meta: ProjectMeta, assets: ReadonlyArray<CloudAsset> }>
 
+export type CloudMember = Readonly<{ id: string, username: string, isOwner: boolean, isYou: boolean }>
+
+export type CloudEditor = Readonly<{ username: string, isYou: boolean }>
+
 type Part = Readonly<{ partNumber: number, etag: string }>
 
 export namespace CloudApi {
-    const request = async (method: string, path: string, body?: BodyInit): Promise<Response> => {
-        const {status, value: response, error} = await Promises.tryCatch(fetch(`/api/${path}`, {method, body}))
+    const request = async (method: string, path: string, body?: BodyInit, keepalive?: boolean): Promise<Response> => {
+        const {status, value: response, error} = await Promises.tryCatch(fetch(`/api/${path}`, {method, body, keepalive}))
         if (status === "rejected") {
             console.warn(error)
             throw new CloudFailure(0, "The cloud can't be reached")
@@ -87,4 +92,29 @@ export namespace CloudApi {
 
     export const leaveProject = (id: UUID.String): Promise<void> =>
         request("DELETE", `projects/${id}`).then(EmptyExec)
+
+    export const createInvite = (id: UUID.String): Promise<string> =>
+        post<{ code: string }>(`projects/${id}/invites`, {}).then(({code}) => code)
+
+    export const endInvites = (id: UUID.String): Promise<void> =>
+        request("DELETE", `projects/${id}/invites`).then(EmptyExec)
+
+    export const acceptInvite = (code: string): Promise<UUID.String> =>
+        post<{ id: UUID.String }>(`invites/${encodeURIComponent(code)}`, {}).then(({id}) => id)
+
+    export const listMembers = (id: UUID.String): Promise<ReadonlyArray<CloudMember>> =>
+        get<{ members: ReadonlyArray<CloudMember> }>(`projects/${id}/members`).then(({members}) => members)
+
+    export const removeMember = (id: UUID.String, memberId: string): Promise<void> =>
+        request("DELETE", `projects/${id}/members/${memberId}`).then(EmptyExec)
+
+    export const holdEditor = async (id: UUID.String, client: UUID.String, takeOver: boolean): Promise<Nullable<CloudEditor>> => {
+        const response = await request("PUT", `projects/${id}/editor`, JSON.stringify({client, takeOver}))
+        const {editor}: { editor: Nullable<CloudEditor> } = await response.json()
+        return editor
+    }
+
+    // keepalive lets it through while the page closes
+    export const releaseEditor = (id: UUID.String, client: UUID.String): Promise<void> =>
+        request("DELETE", `projects/${id}/editor/${client}`, undefined, true).then(EmptyExec)
 }

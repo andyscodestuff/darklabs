@@ -6,7 +6,7 @@ import {ProjectProfileService} from "@/service/ProjectProfileService"
 
 // Deep links that open a project are consumed: the back button must not land on them again and re-open it.
 // Every other page (preferences, graph, ...) stays reachable with the back button.
-const ConsumedRoutes: ReadonlyArray<string> = ["/open-bundle", "/open-stage", "/open-project", "/open-template", "/join"]
+const ConsumedRoutes: ReadonlyArray<string> = ["/open-bundle", "/open-stage", "/open-project", "/open-template", "/join", "/invite"]
 
 export const DemoModeRoute = "/demo-mode"
 

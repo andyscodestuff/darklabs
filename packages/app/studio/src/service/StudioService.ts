@@ -97,6 +97,7 @@ import {CallService} from "@/call/CallService"
 import {FollowService} from "@/follow/FollowService"
 import {StudioAssetCache} from "@/storage/StudioAssetCache"
 import {CloudAccount} from "@/cloud/CloudAccount"
+import {ExportReminder} from "@/service/ExportReminder"
 import {CloudProjects} from "@/cloud/CloudProjects"
 
 /**
@@ -154,6 +155,7 @@ export class StudioService implements ProjectEnv {
     readonly presets = new PresetService(this)
     readonly cloudAccount = new CloudAccount()
     readonly cloudProjects: CloudProjects
+    readonly exportReminder: ExportReminder
     readonly materialAnalyzer = new AudioMaterialAnalyzer(STRETCH_WASM_URL)
 
     readonly #softwareKeyboardLifeCycle = new Terminator()
@@ -213,6 +215,7 @@ export class StudioService implements ProjectEnv {
         })
 
         this.cloudProjects = new CloudProjects(this)
+        this.exportReminder = new ExportReminder(this)
         this.#navigation = new StudioNavigation(this.layout.screen, this.#projectProfileService)
         this.#listenProject()
         this.#installConsoleCommands()

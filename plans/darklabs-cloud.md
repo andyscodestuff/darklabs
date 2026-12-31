@@ -1,6 +1,6 @@
 # Darklabs cloud: crew login, cloud projects, collabs
 
-**Status (2026-12-31):** login, sharing, invites and the clean-up are built. The export reminder and live editing are not.
+**Status (2026-12-31):** login, sharing, invites, the clean-up and the export reminder are built. Live editing is not.
 
 ## Goal
 
@@ -93,7 +93,7 @@ So nobody loses a song:
 Solo projects have no cloud copy, so saving one reminds the user to export a bundle. It needs no backend and can be built before stage 1.
 
 - A small message after the save with an **Export** button. It never blocks the save.
-- Shown on the first save of a project, then at most once a week, and only if it changed since the last export.
+- Shown on the first save of a project, then on a save at most once a week. An export starts the week again.
 - Shared projects do not show it.
 
 ## Stage 3: live editing

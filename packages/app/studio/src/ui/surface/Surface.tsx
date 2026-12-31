@@ -27,7 +27,7 @@ import {AnimationFrame, CssUtils, Events, Html, Keyboard} from "@opendaw/lib-dom
 import {IconSymbol, initializeColors} from "@opendaw/studio-enums"
 import {DisplayPaint} from "@opendaw/plugin-ui"
 import {StudioPreferences} from "@opendaw/studio-core"
-import {Toast} from "./Toast"
+import {Toast, ToastAction} from "./Toast"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 
 const className = Html.adoptStyleSheet(css, "Surface")
@@ -209,9 +209,9 @@ export class Surface implements TerminableOwner {
         } while (true)
     }
 
-    toast(text: string, icon: IconSymbol = IconSymbol.Notification): void {
+    toast(text: string, icon: IconSymbol = IconSymbol.Notification, action?: ToastAction): void {
         if (!StudioPreferences.settings.visibility["toasts"]) {return}
-        this.#toasts.prepend(Toast({text, icon}))
+        this.#toasts.prepend(Toast({text, icon, action}))
     }
 
     async requestFloatingTextInput(client: Client, value?: string): Promise<string> {

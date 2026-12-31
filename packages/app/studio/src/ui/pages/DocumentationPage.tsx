@@ -47,7 +47,8 @@ export const DocumentationPage: PageFactory<StudioService> = ({lifecycle, servic
                 <Shot name="save" alt="The Save button at the top right of the studio" width={1280} height={360}/>
                 <p>Want a second version? Open the menu at the top left and pick <b>Save As...</b></p>
                 <p className="note">Projects are saved in this browser, on this device. Only the ones
-                    you <a href="#working-together">share</a> are uploaded. If you clear your browser data they are gone, so export a bundle of anything you care about.</p>
+                    you <a href="#working-together">share</a> are uploaded. If you clear your browser data they are gone, so export a bundle of anything you care about. Darklabs reminds you
+                    after the first save, and then at most once a week per project.</p>
             </section>
             <section id="loading-projects">
                 <h2>Loading projects</h2>

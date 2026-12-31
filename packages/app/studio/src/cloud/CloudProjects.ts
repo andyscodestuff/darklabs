@@ -32,6 +32,8 @@ type Resumed = Readonly<{ editor: Nullable<CloudEditor>, newerBy: Nullable<strin
 export class CloudProjects {
     // whether the open project is shared
     readonly shared: MutableObservableValue<boolean> = new DefaultObservableValue(false)
+    // from hitting Share until the upload is through
+    readonly sharing: MutableObservableValue<boolean> = new DefaultObservableValue(false)
     readonly uploading: MutableObservableValue<boolean> = new DefaultObservableValue(false)
 
     readonly editing: CloudEditing
@@ -66,7 +68,12 @@ export class CloudProjects {
 
     subscribe(observer: Observer<void>): Subscription {return this.#changes.subscribe(observer)}
 
-    async share(): Promise<void> {
+    share(): Promise<void> {
+        this.sharing.setValue(true)
+        return this.#share().finally(() => this.sharing.setValue(false))
+    }
+
+    async #share(): Promise<void> {
         const {cloudAccount, projectProfileService} = this.#service
         if (cloudAccount.user.isEmpty()) {
             const approved = await RuntimeNotifier.approve({

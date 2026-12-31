@@ -49,6 +49,8 @@ const reportOpenFailure = async (headline: string, error: unknown): Promise<void
 export class ProjectProfileService {
     readonly #profile: MutableObservableOption<ProjectProfile>
     readonly #saved: Notifier<ProjectProfile>
+    readonly #stored: Notifier<ProjectProfile>
+    readonly #exported: Notifier<ProjectProfile>
 
     readonly #env: ProjectEnv
     readonly #sampleService: SampleService
@@ -70,6 +72,8 @@ export class ProjectProfileService {
         this.#soundfontManager = soundfontManager
         this.#profile = new MutableObservableOption<ProjectProfile>()
         this.#saved = new Notifier<ProjectProfile>()
+        this.#stored = new Notifier<ProjectProfile>()
+        this.#exported = new Notifier<ProjectProfile>()
     }
 
     getValue(): Option<ProjectProfile> {return this.#profile}
@@ -83,6 +87,9 @@ export class ProjectProfileService {
     }
 
     subscribeSaved(observer: Observer<ProjectProfile>): Terminable {return this.#saved.subscribe(observer)}
+    // the first save and copies count too
+    subscribeStored(observer: Observer<ProjectProfile>): Terminable {return this.#stored.subscribe(observer)}
+    subscribeExported(observer: Observer<ProjectProfile>): Terminable {return this.#exported.subscribe(observer)}
 
     async save(): Promise<void> {
         return this.#profile.ifSome(async profile => {
@@ -100,6 +107,7 @@ export class ProjectProfileService {
                 return
             }
             this.#saved.notify(profile)
+            this.#stored.notify(profile)
         })
     }
 
@@ -128,7 +136,8 @@ export class ProjectProfileService {
                 })
                 return
             }
-            optProfile.ifSome(profile => this.#profile.wrap(profile))
+            optProfile.ifSome(copy => this.#profile.wrap(copy))
+            this.#stored.notify(optProfile.unwrapOrElse(profile))
         })
     }
 
@@ -247,7 +256,9 @@ export class ProjectProfileService {
                 types: [FilePickerAcceptTypes.ProjectBundleFileType],
                 startIn: "desktop"
             }))
-            if (saveStatus === "rejected" && !Errors.isAbort(saveError)) {
+            if (saveStatus === "resolved") {
+                this.#exported.notify(profile)
+            } else if (!Errors.isAbort(saveError)) {
                 console.warn(saveError)
                 RuntimeNotifier.notify({message: "Could not export project.", icon: "Warning"})
             }

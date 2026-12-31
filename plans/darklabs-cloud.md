@@ -1,0 +1,116 @@
+# Darklabs cloud: crew login, cloud projects, collabs
+
+**Status (2026-12-31):** plan only, nothing is built.
+
+## Goal
+
+A small crew logs in with Discord, saves projects to the cloud, invites each other and later edits together live. It stays free. Everyone else keeps using Darklabs as today, without a login.
+
+Out of scope: chat, calls (the crew is on Discord), public sign-up, payments, phones.
+
+## Decisions
+
+- **Login:** Discord only. No passwords, no emails.
+- **Who gets in:** members of our Discord server with one role. Checked at login and again once a day, so taking the role away ends the access within a day.
+- **Backend:** one Cloudflare Worker with D1 (database), R2 (files) and later a Durable Object per live project.
+- **Same address:** the site forwards `/api/*` to the Worker, so the login cookie works without cross-site tricks.
+- **Local first:** projects are still saved in the browser. The cloud is a copy on top, and the app works without it.
+
+## How it fits together
+
+```
+darklabs.pages.dev
+  /            the app, as today
+  /api/*       small Pages Function, passes everything on to the Worker
+                 D1   users, sessions, projects, members, versions, samples
+                 R2   projects/<id>/<version>.od, covers, samples/<id>
+                 Durable Object   one live room per project (stage 3)
+```
+
+- The Worker lives in `packages/server/cloud`. Cloudflare builds it from the GitHub repo, so no deploy token is stored in GitHub.
+- `_routes.json` limits the Function to `/api/*`. The app's own files do not use up the free requests.
+- The Discord secret is stored in Cloudflare only.
+
+## Database
+
+| Table | Holds |
+|---|---|
+| `users` | Discord id, name, avatar, last role check |
+| `sessions` | hash of the cookie, user, end date |
+| `projects` | id, owner, name, current version, who has it open and until when |
+| `members` | project, user, `edit` or `listen` |
+| `versions` | project, number, who saved it, when, size |
+| `samples` | id, size, name, length, finished upload or not |
+| `version_samples` | which version uses which sample |
+
+## Stage 1: login and cloud saves
+
+1. **Log in with Discord** on the home screen, in a separate window. An open project stays open. The SoundCloud login in `CloudAuthManager` already works this way (window plus `BroadcastChannel`), but here the Worker does the exchange and sets an `HttpOnly` cookie.
+2. The Worker asks Discord for the user's roles in our server (`guilds.members.read`) and turns away anyone without the role.
+3. **Save to cloud** uploads the samples R2 does not have yet, then the project, then records the new version. A failed upload never leaves a half-saved project.
+4. The home screen gets a **Cloud** tab next to Projects. Opening one downloads the project, and its samples come through a new step in `ChainedSampleProvider`.
+5. The last 10 versions are kept and can be opened as a copy.
+
+Imported samples are named after their content, so the same beat in five projects is stored once.
+
+**Done when:** a project saved on one computer opens on another with the same sound, and someone without the role gets nothing.
+
+## Stage 2: invites
+
+1. **Invite** lists the crew members who have logged in once. Pick a person, then `can edit` or `can listen`.
+2. The project shows up for them under **Shared with me**. No email is needed.
+3. Opening a project for editing reserves it. Others see "open by <name>" and can listen or make a copy. The reservation ends when the tab closes, or after 3 minutes without a sign of life.
+4. Every save names the version it started from. If someone saved in between, the app offers to save a copy. Nothing is overwritten.
+
+**Done when:** two people pass a project back and forth without losing an edit, even if one of them goes offline halfway.
+
+## Stage 3: live editing
+
+1. The hidden live rooms come back, joined through the project instead of a room name. `YSync` and its conflict handling stay as they are.
+2. A Durable Object replaces `packages/server/yjs-server`. It checks the cookie and the member's rights, and it stores the room, so it survives when everyone leaves.
+3. New recordings are uploaded to R2 and the others load them from there. The direct transfer between browsers and openDAW's servers are not used.
+4. Names and colors come from the Discord account. Chat, calls and the room statistics are left out.
+5. Listeners are read-only on the server, not only in the app.
+6. The room saves a normal version every few minutes and when the last person leaves.
+
+**Done when:** two browsers edit and record in one project, both close, and it reopens with everything in it.
+
+## Free limits
+
+| Limit | Free | Our use |
+|---|---|---|
+| R2 storage | 10 GB | uploads stop at 9 GB |
+| Worker requests | 100,000 a day | far below for a small crew |
+| One upload | 100 MB | larger samples are sent in parts |
+| D1 | 500 MB per database | only names and lists |
+
+R2 charges beyond 10 GB, the other limits only refuse. A test import with 29 recordings (7.4 minutes of audio) takes about 127 MB, because samples are stored as 32 bit float WAV. 9 GB holds about 70 such projects. A stereo recording passes 100 MB after about 4 minutes 20 seconds, so sending in parts is needed from the start.
+
+Deleting a project removes the samples no other version uses, one day later. If space gets tight, lossless compression comes next.
+
+## Privacy page
+
+It says today that there are no accounts and that we never receive any music. That has to change together with stage 1: what is stored, where, and a **Delete my account** button that removes it.
+
+## Setup by the owner
+
+1. Discord: create an app in the developer portal, add the login address of the site, note the server id and the role id.
+2. Cloudflare: turn on R2, create one bucket and one database.
+3. Cloudflare: connect the Worker to the GitHub repo, link it to the Pages project, and store the Discord secret there.
+
+## Open points to check first
+
+- The site is deployed from the `cloudflare` branch. A test Function has to show that Pages runs it from there.
+- The site is sent with `Cross-Origin-Embedder-Policy: require-corp`. Discord's pictures may be blocked by that, then the Worker passes them on.
+- Projects with own soundfonts need those uploaded like samples.
+
+## Order of work
+
+Each step is its own small change and leaves the app working:
+
+1. Test Function on `/api/health`
+2. Worker, database and Discord login
+3. Upload and download, with the 9 GB stop
+4. Save to cloud, Cloud tab, versions, privacy page
+5. Invites, Shared with me, reservations
+6. Room server, then live editing in the app

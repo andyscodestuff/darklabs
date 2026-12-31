@@ -2,6 +2,7 @@ import {isDefined, Optional} from "@opendaw/lib-std"
 
 export type Env = {
     DB: D1Database
+    FILES: R2Bucket
     DISCORD_CLIENT_ID: string
     DISCORD_CLIENT_SECRET: string
     DISCORD_BOT_TOKEN: string
@@ -14,6 +15,7 @@ export namespace Env {
 
     export const missing = (env: Partial<Env>): ReadonlyArray<string> => Object.entries({
         DB: isDefined(env.DB),
+        FILES: isDefined(env.FILES),
         DISCORD_CLIENT_ID: isSet(env.DISCORD_CLIENT_ID),
         DISCORD_CLIENT_SECRET: isSet(env.DISCORD_CLIENT_SECRET),
         DISCORD_BOT_TOKEN: isSet(env.DISCORD_BOT_TOKEN),

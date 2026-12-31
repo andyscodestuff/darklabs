@@ -1,76 +1,8 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
 import {Cloud} from "./Cloud"
-import {Env} from "./Env"
+import {Origin, setup} from "./testing"
 
-const Origin = "https://darklabs.test"
 const Day = 86_400_000
-
-// D1 is sqlite, node brings its own
-const createDatabase = () => {
-    const {DatabaseSync} = process.getBuiltinModule("node:sqlite")
-    const sqlite = new DatabaseSync(":memory:")
-    sqlite.exec("PRAGMA foreign_keys = ON")
-    const prepare = (sql: string, args: ReadonlyArray<any> = []): any => ({
-        bind: (...values: ReadonlyArray<any>) => prepare(sql, values),
-        first: async () => sqlite.prepare(sql).get(...args) ?? null,
-        run: async () => sqlite.prepare(sql).run(...args)
-    })
-    const batch = async (statements: ReadonlyArray<any>) => {
-        sqlite.exec("BEGIN")
-        try {
-            for (const statement of statements) {await statement.run()}
-            sqlite.exec("COMMIT")
-        } catch (error) {
-            sqlite.exec("ROLLBACK")
-            throw error
-        }
-    }
-    return {sqlite, d1: {prepare, batch} as any}
-}
-
-const setup = () => {
-    const {sqlite, d1} = createDatabase()
-    const env: Env = {
-        DB: d1, DISCORD_CLIENT_ID: "client", DISCORD_CLIENT_SECRET: "secret", DISCORD_BOT_TOKEN: "bot",
-        DISCORD_SERVER_ID: "server", DISCORD_ROLE_ID: "role"
-    }
-    const discord = {member: {status: 200, body: {roles: ["other", "role"]} as any}, tokenStatus: 200, calls: [] as Array<string>, username: "wilf"}
-    const fetcher = async (url: string, init?: RequestInit): Promise<Response> => {
-        discord.calls.push(url)
-        const auth = new Headers(init?.headers).get("Authorization")
-        if (url.endsWith("/oauth2/token")) {
-            expect(new URLSearchParams(String(init?.body)).get("redirect_uri")).toBe(`${Origin}/api/auth/callback`)
-            return Response.json({access_token: "access"}, {status: discord.tokenStatus})
-        }
-        if (url.endsWith("/users/@me")) {
-            expect(auth).toBe("Bearer access")
-            return Response.json({id: "42", username: discord.username, email: "secret@mail"})
-        }
-        expect(auth).toBe("Bot bot")
-        expect(url).toContain("/guilds/server/members/42")
-        return Response.json(discord.member.body, {status: discord.member.status})
-    }
-    const jar = new Map<string, string>()
-    const send = async (path: string, method = "GET", origin = Origin): Promise<Response> => {
-        const headers = new Headers({Cookie: [...jar].map(([name, value]) => `${name}=${value}`).join("; ")})
-        if (method !== "GET") {headers.set("Origin", origin)}
-        const response = await Cloud.handle(new Request(`${Origin}${path}`, {method, headers}), env, fetcher)
-        response.headers.getSetCookie().forEach(cookie => {
-            const [pair] = cookie.split(";")
-            const [name, value] = pair.split("=")
-            if (cookie.includes("Max-Age=0")) {jar.delete(name)} else {jar.set(name, value)}
-        })
-        return response
-    }
-    const login = async (): Promise<string> => {
-        const start = await send("/api/auth/login")
-        const state = new URL(start.headers.get("Location")!).searchParams.get("state")
-        return (await send(`/api/auth/callback?code=abc&state=${state}`)).text()
-    }
-    const session = async () => (await send("/api/session")).json<any>()
-    const count = (table: string) => (sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as any).n
-    return {env, discord, jar, send, login, session, sqlite, count, fetcher}
-}
 
 describe("Cloud", () => {
     beforeEach(() => {
@@ -202,7 +134,8 @@ describe("Cloud", () => {
     })
 
     it("answers unknown addresses with 404", async () => {
-        const {send} = setup()
+        const {send, login} = setup()
+        await login()
         expect((await send("/api/nothing")).status).toBe(404)
     })
 })

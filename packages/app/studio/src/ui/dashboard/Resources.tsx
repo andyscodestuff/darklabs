@@ -4,6 +4,7 @@ import {DefaultObservableValue, Lifecycle, RuntimeNotifier, Terminator} from "@o
 import {Promises} from "@opendaw/lib-runtime"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {ProjectBrowser} from "@/project/ProjectBrowser"
+import {SharedBrowser} from "@/project/SharedBrowser"
 import {TemplateBrowser} from "@/project/TemplateBrowser"
 import {Dialogs} from "@/ui/components/dialogs"
 import {SampleBrowser} from "@/ui/browse/SampleBrowser"
@@ -19,7 +20,7 @@ import {StudioFeatures} from "@/StudioFeatures"
 
 const className = Html.adoptStyleSheet(css, "Resources")
 
-const enum Scope { Projects, Templates, Demos, Samples, Soundfonts, WebClap, Plugins }
+const enum Scope { Projects, Shared, Templates, Demos, Samples, Soundfonts, WebClap, Plugins }
 
 type Construct = {
     lifecycle: Lifecycle
@@ -37,6 +38,10 @@ export const Resources = ({lifecycle, service}: Construct) => {
                         model={scope}
                         elements={[
                             {value: Scope.Projects, element: (<h3>Projects</h3>)},
+                            {value: Scope.Shared, element: (
+                                <h3 onInit={element => lifecycle.own(service.cloudAccount.available.catchupAndSubscribe(
+                                    owner => element.classList.toggle("hidden", !owner.getValue())))}>Shared</h3>
+                            )},
                             {value: Scope.Templates, element: (<h3>Templates</h3>)},
                             {value: Scope.Demos, element: (<h3>Demos</h3>)},
                             {value: Scope.Samples, element: (<h3>Samples</h3>)},
@@ -60,7 +65,7 @@ export const Resources = ({lifecycle, service}: Construct) => {
                                                 select={async ([uuid, meta]) => {
                                                     const handler = Dialogs.processMonolog("Loading...")
                                                     const {status, error} = await Promises.tryCatch(
-                                                        service.projectProfileService.load(uuid, meta))
+                                                        service.cloudProjects.open(uuid, meta))
                                                     handler.close()
                                                     if (status === "rejected") {
                                                         console.warn(error)
@@ -73,6 +78,11 @@ export const Resources = ({lifecycle, service}: Construct) => {
                                                             onclick={() => scope.setValue(Scope.Demos)}>
                                                     No projects yet. Start with a demo project.
                                                 </div>}/>
+                            ))
+                            break
+                        case Scope.Shared:
+                            replaceChildren(element, (
+                                <SharedBrowser lifecycle={scopeLifeCycle} service={service}/>
                             ))
                             break
                         case Scope.Templates:

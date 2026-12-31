@@ -13,10 +13,54 @@ export namespace Schema {
                 expires_at INTEGER NOT NULL
             )`,
             "CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id)"
+        ],
+        [
+            `CREATE TABLE IF NOT EXISTS projects (
+                id TEXT PRIMARY KEY,
+                version INTEGER NOT NULL
+            )`,
+            // the member who joined first owns the project
+            `CREATE TABLE IF NOT EXISTS members (
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                permission TEXT NOT NULL,
+                joined_at INTEGER NOT NULL,
+                PRIMARY KEY (project_id, user_id)
+            )`,
+            "CREATE INDEX IF NOT EXISTS members_user ON members(user_id)",
+            `CREATE TABLE IF NOT EXISTS versions (
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                version INTEGER NOT NULL,
+                file TEXT NOT NULL,
+                size INTEGER NOT NULL,
+                meta TEXT NOT NULL,
+                saved_at INTEGER NOT NULL,
+                saved_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                PRIMARY KEY (project_id, version)
+            )`,
+            `CREATE TABLE IF NOT EXISTS assets (
+                id TEXT PRIMARY KEY,
+                kind TEXT NOT NULL,
+                size INTEGER NOT NULL,
+                meta TEXT NOT NULL,
+                uploaded INTEGER NOT NULL DEFAULT 0,
+                used_at INTEGER NOT NULL
+            )`,
+            `CREATE TABLE IF NOT EXISTS version_assets (
+                project_id TEXT NOT NULL,
+                version INTEGER NOT NULL,
+                asset_id TEXT NOT NULL REFERENCES assets(id),
+                PRIMARY KEY (project_id, version, asset_id),
+                FOREIGN KEY (project_id, version) REFERENCES versions(project_id, version) ON DELETE CASCADE
+            )`,
+            "CREATE INDEX IF NOT EXISTS version_assets_asset ON version_assets(asset_id)"
         ]
     ]
 
+    const migrated = new WeakSet<D1Database>()
+
     export const migrate = async (db: D1Database): Promise<void> => {
+        if (migrated.has(db)) {return}
         await db.prepare("CREATE TABLE IF NOT EXISTS schema_versions (version INTEGER PRIMARY KEY)").run()
         const row = await db.prepare("SELECT COALESCE(MAX(version), 0) AS version FROM schema_versions")
             .first<{version: number}>()
@@ -29,5 +73,6 @@ export namespace Schema {
                 db.prepare("INSERT OR IGNORE INTO schema_versions (version) VALUES (?)").bind(version)
             ])
         }
+        migrated.add(db)
     }
 }

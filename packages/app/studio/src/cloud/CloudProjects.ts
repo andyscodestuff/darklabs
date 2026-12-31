@@ -1,0 +1,286 @@
+import {
+    DefaultObservableValue, EmptyProcedure, Errors, isDefined, MutableObservableValue, Notifier, Observer, Option, Progress,
+    RuntimeNotifier, RuntimeSignal, Subscription, Terminator, UUID
+} from "@opendaw/lib-std"
+import {Promises} from "@opendaw/lib-runtime"
+import {
+    Project, ProjectMeta, ProjectPaths, ProjectProfile, ProjectSignals, ProjectStorage, Workers
+} from "@opendaw/studio-core"
+import {Dialogs} from "@/ui/components/dialogs"
+import {StudioService} from "@/service/StudioService"
+import {CloudApi} from "@/cloud/CloudApi"
+import {CloudAssets, LocalAsset} from "@/cloud/CloudAssets"
+import {CloudFailure} from "@/cloud/CloudFailure"
+import {CloudLink} from "@/cloud/CloudLink"
+
+type Snapshot = Readonly<{
+    uuid: UUID.Bytes, id: UUID.String, meta: ProjectMeta, file: ArrayBuffer, assets: Promise<ReadonlyArray<LocalAsset>>
+}>
+
+export class CloudProjects {
+    // whether the open project is shared
+    readonly shared: MutableObservableValue<boolean> = new DefaultObservableValue(false)
+    readonly uploading: MutableObservableValue<boolean> = new DefaultObservableValue(false)
+
+    readonly #service: StudioService
+    readonly #changes: Notifier<void>
+    readonly #uploads: { last: Promise<void> }
+
+    constructor(service: StudioService) {
+        this.#service = service
+        this.#changes = new Notifier<void>()
+        this.#uploads = {last: Promise.resolve()}
+        const {projectProfileService} = service
+        projectProfileService.catchupAndSubscribe(() => this.#updateShared())
+        projectProfileService.subscribeSaved(profile => this.#update(profile))
+    }
+
+    subscribe(observer: Observer<void>): Subscription {return this.#changes.subscribe(observer)}
+
+    async share(): Promise<void> {
+        const {cloudAccount, projectProfileService} = this.#service
+        if (cloudAccount.user.isEmpty()) {
+            const approved = await RuntimeNotifier.approve({
+                headline: "Share Project",
+                message: "Sharing puts the project in our cloud, so you need to log in with Discord first.\n"
+                    + "Hit Share again once you are in.",
+                approveText: "Log in"
+            })
+            if (approved && !cloudAccount.login()) {
+                RuntimeNotifier.notify({message: "Your browser blocked the login window.", icon: "Warning"})
+            }
+            return
+        }
+        const optProfile = projectProfileService.getValue()
+        if (optProfile.isEmpty()) {return}
+        const profile = optProfile.unwrap()
+        if (!profile.saved() || profile.hasUnsavedChanges()) {await projectProfileService.save()}
+        if (!profile.saved() || profile.hasUnsavedChanges()) {return}
+        const progress = new DefaultObservableValue(0.0)
+        const dialog = RuntimeNotifier.progress({headline: "Sharing Project...", progress})
+        const {status, error} = await Promises.tryCatch(
+            this.#upload(this.#snapshot(profile), 0, value => progress.setValue(value)))
+        dialog.terminate()
+        if (status === "resolved") {
+            RuntimeNotifier.notify({message: "Shared. Save now updates the cloud too.", icon: "Checkbox"})
+            return
+        }
+        if (error instanceof CloudFailure && error.status === 409) {
+            await this.#resolveConflict(this.#snapshot(profile))
+            return
+        }
+        const taken = error instanceof CloudFailure && error.status === 404
+        await this.#report("Could not share the project", taken
+            ? new Error("Somebody else shared this project already. Use \"Save As...\" to share a copy of your own.")
+            : error)
+    }
+
+    // brings the project in this browser up to date before it opens
+    async open(uuid: UUID.Bytes, meta: ProjectMeta, isShared: boolean = false): Promise<void> {
+        const {projectProfileService, cloudAccount} = this.#service
+        const link = await Promises.tryCatch(CloudLink.read(uuid))
+        const linked = link.status === "resolved" && link.value.nonEmpty()
+        if (!(isShared || linked) || cloudAccount.user.isEmpty()) {return projectProfileService.load(uuid, meta)}
+        if (!await projectProfileService.approveLosingChanges()) {return}
+        projectProfileService.setValue(Option.None)
+        const progress = new DefaultObservableValue(0.0)
+        const dialog = RuntimeNotifier.progress({headline: "Opening Shared Project...", progress})
+        const {status, value: current, error} = await Promises.tryCatch(
+            this.#download(uuid, meta, value => progress.setValue(value)))
+        dialog.terminate()
+        if (status === "resolved") {return projectProfileService.load(uuid, current)}
+        if (Errors.isAbort(error)) {return}
+        if (!await ProjectStorage.exists(uuid)) {return this.#report("Could not open the project", error)}
+        console.warn(error)
+        if (error instanceof CloudFailure && error.status === 404) {
+            await CloudLink.remove(uuid)
+            RuntimeNotifier.notify({message: "This project is no longer shared with you.", icon: "Warning"})
+        } else {
+            RuntimeNotifier.notify({message: "The cloud can't be reached, this is the copy in your browser.", icon: "Warning"})
+        }
+        return projectProfileService.load(uuid, meta)
+    }
+
+    async browseVersions(id: UUID.String, name: string): Promise<void> {
+        const {status, value: versions, error} = await Promises.tryCatch(CloudApi.listVersions(id))
+        if (status === "rejected") {return this.#report("Could not read the versions", error)}
+        const format = new Intl.DateTimeFormat("en-US", {dateStyle: "medium", timeStyle: "short"})
+        const selected = await Dialogs.select({
+            headline: "Versions",
+            message: `The latest saves of "${name}". A version opens as a copy, the shared project stays as it is.`,
+            choices: versions.map(({version, savedAt, savedBy}) => ({
+                text: `${format.format(savedAt)}, ${savedBy ?? "deleted user"}`, value: {version, savedAt}
+            })),
+            okText: "Open as a copy"
+        })
+        if (selected.isEmpty()) {return}
+        const {version, savedAt} = selected.unwrap()
+        const {projectProfileService} = this.#service
+        if (!await projectProfileService.approveLosingChanges()) {return}
+        const progress = new DefaultObservableValue(0.0)
+        const dialog = RuntimeNotifier.progress({headline: "Opening Version...", progress})
+        const opened = await Promises.tryCatch(
+            this.#readVersion(id, version, `${name} (${format.format(savedAt)})`, value => progress.setValue(value)))
+        dialog.terminate()
+        if (opened.status === "resolved") {
+            projectProfileService.setValue(Option.wrap(opened.value))
+        } else if (!Errors.isAbort(opened.error)) {
+            await this.#report("Could not open the version", opened.error)
+        }
+    }
+
+    async stopSharing(id: UUID.String, name: string, members: number): Promise<void> {
+        const alone = members <= 1
+        const approved = await RuntimeNotifier.approve({
+            headline: alone ? "Stop Sharing?" : "Leave Project?",
+            message: alone
+                ? `This deletes "${name}" and its versions from the cloud. The copy in this browser stays.`
+                : `"${name}" stays in the cloud for the others. The copy in this browser stays too.`,
+            approveText: alone ? "Stop sharing" : "Leave"
+        })
+        if (!approved) {return}
+        await this.#uploads.last
+        const {status, error} = await Promises.tryCatch(CloudApi.leaveProject(id))
+        if (status === "rejected") {return this.#report("Could not stop sharing", error)}
+        await CloudLink.remove(UUID.parse(id))
+        this.#updateShared()
+        this.#changes.notify()
+    }
+
+    #updateShared(): void {
+        const optProfile = this.#service.projectProfileService.getValue()
+        if (optProfile.isEmpty()) {
+            this.shared.setValue(false)
+            return
+        }
+        const {uuid} = optProfile.unwrap()
+        CloudLink.read(uuid).then(link => {
+            const isCurrent = this.#service.projectProfileService.getValue()
+                .mapOr(profile => UUID.equals(profile.uuid, uuid), false)
+            if (isCurrent) {this.shared.setValue(link.nonEmpty())}
+        }, error => console.warn(error))
+    }
+
+    // everything is taken at once, later edits belong to the next save
+    #snapshot(profile: ProjectProfile): Snapshot {
+        const {uuid, project} = profile
+        const meta = ProjectMeta.copy(profile.meta)
+        delete meta.radioToken
+        const assets = CloudAssets.collect(profile)
+        assets.catch(EmptyProcedure) // awaited later, the upload reports it
+        return {uuid, id: UUID.toString(uuid), meta, file: new Uint8Array(project.toArrayBuffer()).slice().buffer, assets}
+    }
+
+    #upload(snapshot: Snapshot, base: number, progress: Progress.Handler): Promise<void> {
+        const upload = async (): Promise<void> => {
+            const {uuid, id, meta, file} = snapshot
+            const assets = await snapshot.assets
+            await CloudAssets.upload(assets, progress)
+            const version = await CloudApi.storeVersion(id, base, meta, assets.map(({asset: {id}}) => id), file)
+            await CloudLink.write(uuid, {version, modified: meta.modified})
+            this.#updateShared()
+            this.#changes.notify()
+        }
+        this.uploading.setValue(true)
+        return upload().finally(() => this.uploading.setValue(false))
+    }
+
+    // one after the other, each save builds on the version the previous one created
+    #update(profile: ProjectProfile): void {
+        if (!this.shared.getValue()) {return}
+        if (this.#service.cloudAccount.user.isEmpty()) {
+            RuntimeNotifier.notify({message: "Saved in this browser only. Log in to update the shared project.", icon: "Warning"})
+            return
+        }
+        const snapshot = this.#snapshot(profile)
+        this.#uploads.last = this.#uploads.last.then(async () => {
+            const {status, error} = await Promises.tryCatch(CloudLink.read(snapshot.uuid)
+                .then(link => link.nonEmpty()
+                    ? this.#upload(snapshot, link.unwrap().version, Progress.Empty)
+                    : Promise.resolve()))
+            if (status === "rejected") {await this.#handleFailedUpdate(snapshot, error)}
+        })
+    }
+
+    async #handleFailedUpdate(snapshot: Snapshot, error: unknown): Promise<void> {
+        const status = error instanceof CloudFailure ? error.status : 0
+        if (status === 409) {return this.#resolveConflict(snapshot)}
+        console.warn(error)
+        if (status === 404) {
+            await CloudLink.remove(snapshot.uuid)
+            this.#updateShared()
+        }
+        if (status === 401) {await this.#service.cloudAccount.refresh()}
+        RuntimeNotifier.notify({message: `Saved in this browser only. ${Errors.toString(error)}`, icon: "Warning"})
+    }
+
+    async #resolveConflict(snapshot: Snapshot): Promise<void> {
+        const {status, value: versions, error} = await Promises.tryCatch(CloudApi.listVersions(snapshot.id))
+        if (status === "rejected") {return this.#report("Could not update the shared project", error)}
+        const [latest] = versions
+        const choice = await Dialogs.choose({
+            headline: "There is a newer version",
+            message: `${latest.savedBy ?? "Somebody"} saved "${snapshot.meta.name}" since you opened it.\n`
+                + "If you save yours on top, theirs stays in the versions.",
+            choices: [{text: "Keep mine in this browser", value: false}, {text: "Save mine on top", value: true}]
+        })
+        if (!choice.unwrapOrElse(false)) {return}
+        const uploaded = await Promises.tryCatch(this.#upload(snapshot, latest.version, Progress.Empty))
+        if (uploaded.status === "rejected") {await this.#handleFailedUpdate(snapshot, uploaded.error)}
+    }
+
+    async #download(uuid: UUID.Bytes, meta: ProjectMeta, progress: Progress.Handler): Promise<ProjectMeta> {
+        await this.#uploads.last
+        const id = UUID.toString(uuid)
+        const content = await CloudApi.readVersion(id, "latest")
+        const link = await CloudLink.read(uuid)
+        const exists = await ProjectStorage.exists(uuid)
+        if (exists && link.mapOr(({version}) => version === content.version, false)) {return meta}
+        await CloudAssets.download(id, content.assets, progress)
+        const file = await CloudApi.readProjectFile(id, content.version)
+        const cover = content.assets.find(({kind}) => kind === "cover")
+        const coverBytes = isDefined(cover) ? Option.wrap(await CloudApi.readAsset(id, cover.id)) : Option.None
+        if (exists) {await this.#keepUnsharedChanges(uuid, link)}
+        await Workers.Opfs.write(ProjectPaths.projectFile(uuid), new Uint8Array(file))
+        if (coverBytes.nonEmpty()) {
+            await Workers.Opfs.write(ProjectPaths.projectCover(uuid), new Uint8Array(coverBytes.unwrap()))
+        } else if (await Workers.Opfs.exists(ProjectPaths.projectCover(uuid))) {
+            await Workers.Opfs.delete(ProjectPaths.projectCover(uuid))
+        }
+        const current = ProjectMeta.fromJSON(content.meta)
+        await Workers.Opfs.write(ProjectPaths.projectMeta(uuid), new TextEncoder().encode(JSON.stringify(current)))
+        await CloudLink.write(uuid, {version: content.version, modified: current.modified})
+        RuntimeSignal.dispatch(ProjectSignals.StorageUpdated)
+        return current
+    }
+
+    async #keepUnsharedChanges(uuid: UUID.Bytes, link: Option<CloudLink>): Promise<void> {
+        const meta = ProjectMeta.fromJSON(JSON.parse(new TextDecoder().decode(await ProjectStorage.loadMeta(uuid))))
+        if (link.mapOr(({modified}) => modified === meta.modified, false)) {return}
+        const terminator = new Terminator()
+        const project = terminator.own(await Project.loadAnyVersion(this.#service, await ProjectStorage.loadProject(uuid)))
+        const profile = new ProjectProfile(uuid, project, meta, await ProjectStorage.loadCover(uuid), true)
+        const name = `${meta.name} (my copy)`
+        const copied = await Promises.tryCatch(profile.saveAs(Object.assign(ProjectMeta.copy(meta), {name})))
+        if (copied.status === "resolved") {copied.value.ifSome(({project}) => terminator.own(project))}
+        terminator.terminate()
+        if (copied.status === "rejected") {throw copied.error}
+        RuntimeNotifier.notify({message: `Your own changes are kept as "${name}".`, icon: "Info"})
+    }
+
+    async #readVersion(id: UUID.String, version: number, name: string, progress: Progress.Handler): Promise<ProjectProfile> {
+        const {assets, meta} = await CloudApi.readVersion(id, version)
+        await CloudAssets.download(id, assets, progress)
+        const project = await Project.loadAnyVersion(this.#service, await CloudApi.readProjectFile(id, version))
+        const cover = assets.find(({kind}) => kind === "cover")
+        const profile = new ProjectProfile(UUID.generate(), project, ProjectMeta.fromJSON(meta),
+            isDefined(cover) ? Option.wrap(await CloudApi.readAsset(id, cover.id)) : Option.None)
+        profile.updateMetaData("name", name)
+        return profile
+    }
+
+    async #report(headline: string, error: unknown): Promise<void> {
+        console.warn(error)
+        await RuntimeNotifier.info({headline, message: Errors.toString(error)})
+    }
+}

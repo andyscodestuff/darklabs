@@ -10,6 +10,7 @@ import {StudioService} from "@/service/StudioService"
 import {Icon} from "@/ui/components/Icon"
 import {MenuButton} from "@/ui/components/MenuButton"
 import {ShortcutTooltip} from "@/ui/shortcuts/ShortcutTooltip"
+import {ShareControls} from "@/ui/header/ShareControls"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 
 const className = Html.adoptStyleSheet(css, "SaveControls")
@@ -58,6 +59,7 @@ export const SaveControls = ({lifecycle, service}: Construct) => {
         <div className={className}>
             <div className="status">{label}{date}</div>
             {saveButton}
+            <ShareControls lifecycle={lifecycle} service={service}/>
             <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent => parent.addMenuItem(
                 MenuItem.default({label: "Mixdown..."}).setTriggerProcedure(() => service.exportMixdown()),
                 MenuItem.default({label: "Stems..."}).setTriggerProcedure(() => service.exportStems()),

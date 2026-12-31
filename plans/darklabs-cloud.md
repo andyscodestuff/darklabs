@@ -41,22 +41,24 @@ darklabs.pages.dev
 |---|---|
 | `users` | Discord id, username, last role check |
 | `sessions` | hash of the cookie, user, end date |
-| `projects` | id, owner, name, current version, who has it open and until when |
-| `members` | project, user, `edit` or `listen` |
-| `invites` | project, hash of the link's code, `edit` or `listen`, end date |
-| `versions` | project, number, who saved it, when, size |
-| `samples` | id, size, name, length, finished upload or not |
-| `version_samples` | which version uses which sample |
+| `projects` | id (the same as in the browser), current version |
+| `members` | project, user, `edit` or `listen`, when they joined. The first one owns the project, so it passes on by itself |
+| `versions` | project, number, file, size, name and notes, when and by whom it was saved |
+| `assets` | samples, soundfonts, plugins and covers: id, kind, size, finished upload or not |
+| `version_assets` | which version uses which asset |
+| `invites` | stage 2 |
 
 ## Stage 1: login and sharing
 
 1. **Log in with Discord** on the home screen, in a separate window. An open project stays open. The SoundCloud login in `CloudAuthManager` already works this way (window plus `BroadcastChannel`), but here the backend does the exchange and sets an `HttpOnly` cookie.
 2. Login asks Discord only for the identity (`identify`). The bot looks up the role, and anyone without it is turned away.
 3. **Share** uploads the samples R2 does not have yet, then the project, then records the new version. From then on **Save** updates the cloud too. A failed upload never leaves a half-saved project.
-4. The home screen gets a **Shared** tab next to Projects. Opening one downloads the project, and its samples come through a new step in `ChainedSampleProvider`.
+4. The home screen gets a **Shared** tab next to Projects. Opening one downloads the project and the files this browser does not have yet, then opens the local copy.
 5. The last 10 saves are kept, plus the last save of each day for the past week. Each can be opened as a copy.
 
 Imported samples are named after their content, so the same beat in five projects is stored once.
+
+6. A save names the version it builds on. If somebody saved in between, the app asks, and opening a newer version keeps unshared local changes as a copy.
 
 **Done when:** a shared project opens on another computer with the same sound, a solo project never leaves the browser, and someone without the role gets nothing.
 

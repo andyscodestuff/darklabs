@@ -3,7 +3,9 @@ import {Promises} from "@opendaw/lib-runtime"
 import {Cookies} from "./Cookies"
 import {Discord, DiscordUser, Fetcher} from "./Discord"
 import {Env} from "./Env"
+import {Failure} from "./Failure"
 import {LoginPage} from "./LoginPage"
+import {ProjectRoutes} from "./ProjectRoutes"
 import {Schema} from "./Schema"
 import {Sessions} from "./Sessions"
 
@@ -97,13 +99,18 @@ export namespace Cloud {
             case "GET /api/auth/callback": return callback(request, url, env, fetcher)
             case "POST /api/auth/logout": return logout(request, env)
             case "DELETE /api/account": return deleteAccount(request, env, fetcher)
-            default: return json({error: "Not found"}, 404)
         }
+        const user = await currentUser(request, env, fetcher)
+        if (user.isEmpty()) {return json({error: "Not logged in"}, 401)}
+        await Schema.migrate(env.DB)
+        const response = await ProjectRoutes.handle(request, url, env, user.unwrap())
+        return response.unwrapOrElse(() => json({error: "Not found"}, 404))
     }
 
     export const handle = async (request: Request, env: Partial<Env>, fetcher: Fetcher): Promise<Response> => {
         const {status, value, error} = await Promises.tryCatch(route(request, env, fetcher))
         if (status === "resolved") {return value}
+        if (error instanceof Failure) {return json({error: error.message}, error.status)}
         console.error(error)
         return json({error: "Something went wrong"}, 500)
     }

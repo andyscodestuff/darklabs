@@ -31,7 +31,8 @@ const report = async (promise: Promise<void>, headline: string): Promise<void> =
 const deleteAccount = async (account: CloudAccount): Promise<void> => {
     const approved = await Dialogs.approve({
         headline: "Delete my account",
-        message: "This removes your Discord username and ID from Darklabs and logs you out.\nProjects in this browser stay.",
+        message: "This removes your Discord username and ID from Darklabs and logs you out.\nProjects in this browser stay. "
+            + "Shared projects stay in the cloud, stop sharing them first if you don't want that.",
         approveText: "Delete",
         maxWidth: "24em"
     })

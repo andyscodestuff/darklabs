@@ -14,8 +14,8 @@ export const PrivacyPage: PageFactory<StudioService> = ({lifecycle, service}: Pa
         <p>Darklabs has no analytics and no ads. It sends no usage or crash reports. You need no account to make music
             on your own.</p>
         <h3>Your music</h3>
-        <p>Your projects, samples and recordings are stored in this browser, on your own device. We never receive them.
-            Clearing the data of this site deletes them.</p>
+        <p>Your projects, samples and recordings are stored in this browser, on your own device. We only receive
+            the ones you share. Clearing the data of this site deletes them.</p>
         <h3>Logging in</h3>
         <p>Logging in is optional and only for members of our Discord server. Discord tells us your username and user ID,
             and our bot checks your role there. We store the username, the ID and the time of the last check. We never see
@@ -23,6 +23,10 @@ export const PrivacyPage: PageFactory<StudioService> = ({lifecycle, service}: Pa
         <p>Logging in puts one cookie in your browser. It ends after 30 days or when you log out. We use no other
             cookies for accounts, except a short-lived one while you log in.</p>
         <p>"Delete my account" in the menu under your name removes all of that from our database right away.</p>
+        <h3>Shared projects</h3>
+        <p>When you share a project, we store the project, its audio and who saved it when, on Cloudflare. Only the
+            members of the project can open it here. Whoever runs Darklabs could technically access it too.
+            "Stop sharing" deletes it from the cloud once you are the last member.</p>
         <h3>Hosting</h3>
         <p>The company that hosts this site receives your IP address and browser details with each request, as with any
             website.</p>

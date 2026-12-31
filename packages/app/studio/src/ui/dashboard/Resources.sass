@@ -27,6 +27,9 @@ component
     padding: 0
     cursor: pointer
 
+    &:has(> h3.hidden)
+      display: none
+
   > .content
     flex: 1
     font-size: 12px

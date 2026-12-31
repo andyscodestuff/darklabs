@@ -97,6 +97,7 @@ import {CallService} from "@/call/CallService"
 import {FollowService} from "@/follow/FollowService"
 import {StudioAssetCache} from "@/storage/StudioAssetCache"
 import {CloudAccount} from "@/cloud/CloudAccount"
+import {CloudProjects} from "@/cloud/CloudProjects"
 
 /**
  * I am just piling stuff after stuff in here to boot the environment.
@@ -152,6 +153,7 @@ export class StudioService implements ProjectEnv {
     readonly engineErrors = new Notifier<Event>()
     readonly presets = new PresetService(this)
     readonly cloudAccount = new CloudAccount()
+    readonly cloudProjects: CloudProjects
     readonly materialAnalyzer = new AudioMaterialAnalyzer(STRETCH_WASM_URL)
 
     readonly #softwareKeyboardLifeCycle = new Terminator()
@@ -210,6 +212,7 @@ export class StudioService implements ProjectEnv {
             soundfontService: this.#soundfontService, soundfontManager: this.soundfontManager
         })
 
+        this.cloudProjects = new CloudProjects(this)
         this.#navigation = new StudioNavigation(this.layout.screen, this.#projectProfileService)
         this.#listenProject()
         this.#installConsoleCommands()
@@ -238,7 +241,7 @@ export class StudioService implements ProjectEnv {
         const {status, value} = await Promises.tryCatch(ProjectDialogs.showBrowseDialog(this))
         if (status === "resolved") {
             const [uuid, meta] = value
-            await this.#projectProfileService.load(uuid, meta)
+            await this.cloudProjects.open(uuid, meta)
         }
     }
 
@@ -658,7 +661,7 @@ export class StudioService implements ProjectEnv {
     #configBeforeUnload(): void {
         if (Browser.isLocalHost()) {return}
         window.addEventListener("beforeunload", (event: Event) => {
-            if (!navigator.onLine) {event.preventDefault()}
+            if (!navigator.onLine || this.cloudProjects.uploading.getValue()) {event.preventDefault()}
             if ((this.hasProfile && this.profile.hasUnsavedChanges()) || this.sampleEditor.hasUnsavedChanges) {
                 event.preventDefault()
             }

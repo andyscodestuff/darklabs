@@ -40,7 +40,7 @@ export const populateStudioMenu = (service: StudioService) => {
                             ? parent.addMenuItem(MenuItem.default({label: "No Projects", selectable: false}))
                             : parent.addMenuItem(...recentProjects.map(({uuid, meta}) =>
                                 MenuItem.default({label: meta.name})
-                                    .setTriggerProcedure(() => service.projectProfileService.load(uuid, meta))))),
+                                    .setTriggerProcedure(() => service.cloudProjects.open(uuid, meta))))),
                     MenuItem.default({
                         label: "Save",
                         shortcut: Global["project-save"].shortcut.format(),

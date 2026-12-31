@@ -9,7 +9,11 @@ export type CloudAsset = Readonly<{ id: UUID.String, kind: CloudAssetKind, meta:
 
 export type CloudProject = Readonly<{
     id: UUID.String, version: number, savedAt: number, savedBy: Nullable<string>, members: number, meta: ProjectMeta,
-    editor: Nullable<string>
+    editor: Nullable<string>,
+    // set once nobody saved for 14 days
+    deletesAt: Nullable<number>,
+    // set once it is deleted
+    restorableUntil: Nullable<number>
 }>
 
 export type CloudVersion = Readonly<{ version: number, savedAt: number, savedBy: Nullable<string> }>
@@ -92,6 +96,12 @@ export namespace CloudApi {
 
     export const leaveProject = (id: UUID.String): Promise<void> =>
         request("DELETE", `projects/${id}`).then(EmptyExec)
+
+    export const keepProject = (id: UUID.String): Promise<void> =>
+        request("POST", `projects/${id}/keep`).then(EmptyExec)
+
+    export const restoreProject = (id: UUID.String): Promise<void> =>
+        request("POST", `projects/${id}/restore`).then(EmptyExec)
 
     export const readInvite = (id: UUID.String): Promise<string> =>
         post<{ code: string }>(`projects/${id}/invites`, {}).then(({code}) => code)

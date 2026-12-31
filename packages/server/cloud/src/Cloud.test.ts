@@ -15,7 +15,7 @@ describe("Cloud", () => {
         const {env, fetcher} = setup()
         const partial = {...env, DISCORD_BOT_TOKEN: ""}
         const get = (path: string) => Cloud.handle(new Request(`${Origin}${path}`), partial, fetcher)
-        expect(await (await get("/api/health")).json()).toEqual({status: "ok", missing: ["DISCORD_BOT_TOKEN"]})
+        expect(await (await get("/api/health")).json()).toEqual({status: "ok", missing: ["DISCORD_BOT_TOKEN"], reminders: "DISCORD_CHANNEL_ID is missing"})
         expect(await (await get("/api/session")).json()).toEqual({available: false, user: null})
         expect((await get("/api/auth/login")).status).toBe(503)
     })

@@ -11,12 +11,13 @@ import {
 import {Dialogs} from "@/ui/components/dialogs"
 import {MembersDialog} from "@/project/MembersDialog"
 import {StudioService} from "@/service/StudioService"
-import {CloudApi, CloudEditor} from "@/cloud/CloudApi"
+import {CloudApi, CloudEditor, CloudProject} from "@/cloud/CloudApi"
 import {CloudAssets, LocalAsset} from "@/cloud/CloudAssets"
 import {CloudEditing} from "@/cloud/CloudEditing"
 import {CloudFailure} from "@/cloud/CloudFailure"
 import {CloudIdle} from "@/cloud/CloudIdle"
 import {CloudLink} from "@/cloud/CloudLink"
+import {CloudReminder} from "@/cloud/CloudReminder"
 
 type Snapshot = Readonly<{
     uuid: UUID.Bytes, id: UUID.String, meta: ProjectMeta, file: ArrayBuffer, assets: Promise<ReadonlyArray<LocalAsset>>
@@ -35,6 +36,7 @@ export class CloudProjects {
 
     readonly editing: CloudEditing
     readonly idle: CloudIdle
+    readonly reminder: CloudReminder
 
     readonly #service: StudioService
     readonly #changes: Notifier<void>
@@ -48,6 +50,7 @@ export class CloudProjects {
         this.#opening = new DefaultObservableValue(false)
         this.editing = new CloudEditing()
         this.idle = new CloudIdle(service, this)
+        this.reminder = new CloudReminder(service, this)
         const {projectProfileService} = service
         projectProfileService.catchupAndSubscribe(() => {
             this.#updateShared()
@@ -148,6 +151,8 @@ export class CloudProjects {
         if (error instanceof CloudFailure && error.status === 404) {
             await CloudLink.remove(uuid)
             RuntimeNotifier.notify({message: "This project is no longer shared with you.", icon: "Warning"})
+        } else if (error instanceof CloudFailure && error.status === 410) {
+            RuntimeNotifier.notify({message: `${error.message}. This is the copy in your browser.`, icon: "Warning"})
         } else {
             RuntimeNotifier.notify({message: "The cloud can't be reached, this is the copy in your browser.", icon: "Warning"})
         }
@@ -299,6 +304,36 @@ export class CloudProjects {
         } else if (!Errors.isAbort(opened.error)) {
             await this.#report("Could not open the copy", opened.error)
         }
+    }
+
+    // a deleted project comes back first
+    async openShared({id, meta, restorableUntil}: CloudProject): Promise<void> {
+        if (isDefined(restorableUntil) && !await this.#restore(id, meta.name, restorableUntil)) {return}
+        return this.open(UUID.parse(id), ProjectMeta.fromJSON(meta), true)
+    }
+
+    async keep(id: UUID.String, name: string): Promise<void> {
+        const {status, error} = await Promises.tryCatch(CloudApi.keepProject(id))
+        if (status === "rejected") {return this.#report("Could not keep the project", error)}
+        this.#changes.notify()
+        RuntimeNotifier.notify({message: `"${name}" stays for another 30 days.`, icon: "Checkbox"})
+    }
+
+    async #restore(id: UUID.String, name: string, until: number): Promise<boolean> {
+        const date = new Intl.DateTimeFormat("en-US", {dateStyle: "long"}).format(until)
+        const approved = await RuntimeNotifier.approve({
+            headline: "Restore Project?",
+            message: `Nobody used "${name}" for 30 days, so it was deleted.\nYou can still get it back until ${date}.`,
+            approveText: "Restore"
+        })
+        if (!approved) {return false}
+        const {status, error} = await Promises.tryCatch(CloudApi.restoreProject(id))
+        if (status === "rejected") {
+            await this.#report("Could not restore the project", error)
+            return false
+        }
+        this.#changes.notify()
+        return true
     }
 
     async stopSharing(id: UUID.String, name: string, members: number): Promise<void> {

@@ -8,10 +8,12 @@ export type Env = {
     DISCORD_BOT_TOKEN: string
     DISCORD_SERVER_ID: string
     DISCORD_ROLE_ID: string
+    // only the reminders need it
+    DISCORD_CHANNEL_ID?: string
 }
 
 export namespace Env {
-    const isSet = (value: Optional<string>): boolean => isDefined(value) && value.length > 0
+    export const isSet = (value: Optional<string>): boolean => isDefined(value) && value.length > 0
 
     export const missing = (env: Partial<Env>): ReadonlyArray<string> => Object.entries({
         DB: isDefined(env.DB),

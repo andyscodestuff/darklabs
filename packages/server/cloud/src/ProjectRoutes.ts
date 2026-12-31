@@ -1,6 +1,7 @@
 import {isDefined, Option} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {Assets} from "./Assets"
+import {CleanUp} from "./CleanUp"
 import type {DiscordUser} from "./Discord"
 import type {Env} from "./Env"
 import {Editors} from "./Editors"
@@ -90,6 +91,10 @@ export namespace ProjectRoutes {
         }
         const id = requireId(first)
         if (request.method === "POST" && action === "versions") {return storeVersion(request, env, id, userId)}
+        if (request.method === "POST" && action === "restore") {
+            await CleanUp.restore(env, id, userId)
+            return json({})
+        }
         await Projects.requireMember(env, id, userId)
         if (request.method === "DELETE" && !isDefined(action)) {
             await Projects.leave(env, id, userId)
@@ -99,6 +104,9 @@ export namespace ProjectRoutes {
             case "POST invites": return json({code: await Invites.link(env, id)})
             case "DELETE invites":
                 await Invites.reset(env, id)
+                return json({})
+            case "POST keep":
+                await CleanUp.keep(env, id)
                 return json({})
             case "GET members": return json({members: await Members.list(env, id, userId)})
             case "DELETE members":

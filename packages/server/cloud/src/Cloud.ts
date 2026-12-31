@@ -1,5 +1,6 @@
 import {isDefined, isNull, Option, TimeSpan} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
+import {CleanUp} from "./CleanUp"
 import {Cookies} from "./Cookies"
 import {Discord, DiscordUser, Fetcher} from "./Discord"
 import {Env} from "./Env"
@@ -88,7 +89,12 @@ export namespace Cloud {
     const route = async (request: Request, env: Partial<Env>, fetcher: Fetcher): Promise<Response> => {
         const url = new URL(request.url)
         const target = `${request.method} ${url.pathname}`
-        if (target === "GET /api/health") {return json({status: "ok", missing: Env.missing(env)})}
+        if (target === "GET /api/health") {
+            return json({
+                status: "ok", missing: Env.missing(env),
+                reminders: Env.isSet(env.DISCORD_CHANNEL_ID) ? "ready" : "DISCORD_CHANNEL_ID is missing"
+            })
+        }
         if (!Env.isComplete(env)) {
             return target === "GET /api/session"
                 ? json({available: false, user: null})
@@ -103,6 +109,9 @@ export namespace Cloud {
                 const user = await currentUser(request, env, fetcher)
                 return json({available: true, user: user.mapOr(({username}) => ({username}), null)})
             }
+            case "GET /api/clean-up":
+                await Schema.migrate(env.DB)
+                return json(await CleanUp.run(env, fetcher, url.origin))
             case "GET /api/auth/login": return login(url, env)
             case "GET /api/auth/callback": return callback(request, url, env, fetcher)
             case "POST /api/auth/logout": return logout(request, env)

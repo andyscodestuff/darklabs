@@ -1,9 +1,9 @@
 import css from "./ProjectBrowser.sass?inline"
-import {DefaultObservableValue, isNull, Lifecycle, TimeSpan, UUID} from "@opendaw/lib-std"
+import {DefaultObservableValue, isAbsent, isDefined, Lifecycle, TimeSpan} from "@opendaw/lib-std"
 import {Await, createElement, DomElement, Frag, Group, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {ContextMenu, MenuItem, ProjectMeta} from "@opendaw/studio-core"
+import {ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {CloudApi, CloudProject} from "@/cloud/CloudApi"
 import {Icon} from "@/ui/components/Icon"
@@ -21,26 +21,34 @@ type Construct = {
 export const SharedBrowser = ({lifecycle, service}: Construct) => {
     const {cloudAccount, cloudProjects} = service
     const filter = new DefaultObservableValue("")
-    const createRow = ({id, meta: {name}, meta, savedAt, savedBy, members, editor}: CloudProject): HTMLElement => {
-        const icon: DomElement = <Icon symbol={IconSymbol.Delete} className="delete-icon"/>
-        icon.onclick = () => cloudProjects.stopSharing(id, name, members)
-        const time = TimeSpan.millis(savedAt - Date.now()).toUnitString()
+    const describe = ({savedAt, savedBy, editor, deletesAt, restorableUntil}: CloudProject): string => {
+        const relative = (time: number) => TimeSpan.millis(time - Date.now()).toUnitString()
+        if (isDefined(restorableUntil)) {return "deleted, click to restore"}
+        if (isDefined(editor)) {return `${editor} is editing`}
+        if (isDefined(deletesAt)) {return `unused, gets deleted ${relative(deletesAt)}`}
+        return `${savedBy ?? "deleted user"}, ${relative(savedAt)}`
+    }
+    const createRow = (project: CloudProject): HTMLElement => {
+        const {id, meta: {name}, members, deletesAt, restorableUntil} = project
+        const isDeleted = isDefined(restorableUntil)
+        const icon: DomElement = isDeleted ? <div/> : <Icon symbol={IconSymbol.Delete} className="delete-icon"/>
+        if (!isDeleted) {icon.onclick = () => cloudProjects.stopSharing(id, name, members)}
         return (
             <Group onInit={element => lifecycle.own(filter.catchupAndSubscribe(owner =>
                 element.classList.toggle("hidden", !name.toLowerCase().includes(owner.getValue().toLowerCase()))))}>
                 <div className="labels"
-                     onclick={() => cloudProjects.open(UUID.parse(id), ProjectMeta.fromJSON(meta), true)}
-                     onInit={element => lifecycle.own(ContextMenu.subscribe(element, collector => collector.addItems(
+                     onclick={() => cloudProjects.openShared(project)}
+                     onInit={element => lifecycle.own(ContextMenu.subscribe(element, collector => collector.addItems(...(isDeleted ? [] : [
+                         MenuItem.default({label: "Keep for another 30 days", hidden: isAbsent(deletesAt)})
+                             .setTriggerProcedure(() => cloudProjects.keep(id, name)),
                          MenuItem.default({label: "Invite..."})
                              .setTriggerProcedure(() => cloudProjects.invite(id, name)),
                          MenuItem.default({label: "Members..."})
                              .setTriggerProcedure(() => cloudProjects.showMembers(id)),
                          MenuItem.default({label: "Versions..."})
-                             .setTriggerProcedure(() => cloudProjects.browseVersions(id, name)))))}>
+                             .setTriggerProcedure(() => cloudProjects.browseVersions(id, name))]))))}>
                     <div className="name">{name}</div>
-                    <div className="time">{isNull(editor)
-                        ? `${savedBy ?? "deleted user"}, ${time}`
-                        : `${editor} is editing`}</div>
+                    <div className="time">{describe(project)}</div>
                 </div>
                 {icon}
             </Group>

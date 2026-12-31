@@ -28,6 +28,8 @@ export const PrivacyPage: PageFactory<StudioService> = ({lifecycle, service}: Pa
             members of the project, the people who opened its invite link, can open it here. Members see each other's
             Discord names and who is editing. Whoever runs Darklabs could technically access it too.
             "Stop sharing" deletes it from the cloud once you are the last member.</p>
+        <p>A shared project that nobody saves for 30 days is hidden, and deleted for good 7 days later. Before that, our bot
+            pings its members in a channel of our Discord server, with the name of the project.</p>
         <h3>Hosting</h3>
         <p>The company that hosts this site receives your IP address and browser details with each request, as with any
             website.</p>

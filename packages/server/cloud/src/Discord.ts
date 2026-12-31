@@ -1,5 +1,6 @@
 import {isDefined, panic} from "@opendaw/lib-std"
 import type {Env} from "./Env"
+import {Failure} from "./Failure"
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -47,5 +48,23 @@ export namespace Discord {
         if (response.status === 404 && body.code === 10007) {return false}
         if (!response.ok) {return panic(`Discord member request failed (${response.status}, code ${body.code})`)}
         return body.roles?.includes(env.DISCORD_ROLE_ID) ?? false
+    }
+
+    export const post = async (env: Env, fetcher: Fetcher, content: string, users: ReadonlyArray<string>): Promise<void> => {
+        const response = await fetcher(`${Api}/channels/${env.DISCORD_CHANNEL_ID}/messages`, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json", "User-Agent": UserAgent
+            },
+            // names in the text must not ping anybody else
+            body: JSON.stringify({content, allowed_mentions: {parse: [], users}})
+        })
+        if (response.ok) {return}
+        console.error("Discord message failed", response.status, await response.text())
+        throw new Failure(502, response.status === 403
+            ? "The bot is not allowed to write in the reminder channel"
+            : response.status === 404
+                ? "The bot can't find the reminder channel, check DISCORD_CHANNEL_ID"
+                : `Discord refused the message (${response.status})`)
     }
 }

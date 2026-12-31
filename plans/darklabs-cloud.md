@@ -1,6 +1,6 @@
 # Darklabs cloud: crew login, cloud projects, collabs
 
-**Status (2026-12-31):** plan only, nothing is built.
+**Status (2026-12-31):** login, sharing, invites and the clean-up are built. The export reminder and live editing are not.
 
 ## Goal
 
@@ -14,7 +14,7 @@ Out of scope: chat, calls (the crew is on Discord), public sign-up, payments, ph
 - **Who gets in:** members of our Discord server with one role. Our Discord bot checks it at login and again once a day, so taking the role away ends the access within a day.
 - **The bot** has no server of its own. The backend uses its token to check roles and to post the reminders, so it shows as offline in Discord.
 - **What we store about a person:** Discord id and username, nothing else from Discord. The id is needed for the role check, the pings, and because usernames can change.
-- **Backend:** a Pages Function with D1 (database) and R2 (files). A separate Worker comes later for the two things Pages cannot do: the daily clean-up and a Durable Object per live project.
+- **Backend:** a Pages Function with D1 (database) and R2 (files). A tiny Worker starts the daily clean-up. Another one comes later for a Durable Object per live project, which Pages cannot do either.
 - **Same address:** the function answers `/api/*` on the site itself, so the login cookie works without cross-site tricks.
 - **Local first:** projects are still saved in the browser, and the app works without the cloud.
 - **Only shared projects go to the cloud.** Solo projects stay in the browser, bundles are their backup.
@@ -79,7 +79,7 @@ Imported samples are named after their content, so the same beat in five project
 | 14 | everyone in the project gets a prompt: **Export**, or **Keep** |
 | 30 | the project is deleted from the cloud |
 
-Any saved edit starts the count again. A daily job in the later Worker does the check.
+Any saved edit starts the count again. `GET /api/clean-up` does the check, at most once a day, whoever calls it. A tiny Worker (`packages/server/cloud/worker/clean-up.js`) calls it every day, because Pages has no timer. Nothing is deleted without the ping of day 27, at least 3 days before, so a job or bot that is down only delays the clean-up.
 
 So nobody loses a song:
 
@@ -129,6 +129,8 @@ It says today that there are no accounts and that we never receive any music. Th
 1. Discord: create an app with a bot in the developer portal, add the login address of the site, invite the bot to the server, note the ids of the server, the role and the reminder channel.
 2. Cloudflare: turn on R2, create one bucket and one database.
 3. Cloudflare: bind the database to the Pages project as `DB` and store `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_SERVER_ID` and `DISCORD_ROLE_ID` there. `/api/health` lists what is missing.
+4. Cloudflare: store the id of the reminder channel as `DISCORD_CHANNEL_ID`, deploy again, and open `/api/clean-up` once. The bot says hello in the channel.
+5. Cloudflare: create a Worker with the code of `packages/server/cloud/worker/clean-up.js` and a cron trigger, once a day.
 
 ## Open points to check first
 

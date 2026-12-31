@@ -124,6 +124,16 @@ export const DocumentationPage: PageFactory<StudioService> = ({lifecycle, servic
                     it frees the project, so somebody else can edit. Playing or recording doesn't count as walking away.
                     If the browser crashes or the computer goes to sleep, the project is free after about 3 minutes, but
                     changes made since the last save may not have made it to the cloud.</p>
+                <h3>Unused projects get deleted</h3>
+                <p>Our cloud storage is small, so a shared project goes after 30 days without a save. The bot pings
+                    everybody in it on Discord after 14 days and again after 27.</p>
+                <ol>
+                    <li><b>Keep it:</b> save it, or right click it under <b>Shared</b> and pick <b>Keep for another 30
+                        days</b>.</li>
+                    <li><b>Done with it:</b> <a href="#exporting-project-bundles">export a bundle</a> and let it go.</li>
+                    <li><b>Too late?</b> For 7 more days you can click it under <b>Shared</b> to restore it.</li>
+                </ol>
+                <p>The copies in your browsers are not deleted.</p>
                 <h3>Get an older version back</h3>
                 <p>Click <b>Shared</b> and pick <b>Versions...</b> It keeps the last 10 saves, plus the last one of each
                     day for a week. An older version opens as a copy, so the shared project stays as it is.</p>

@@ -23,7 +23,8 @@ export namespace Invites {
     }
 
     export const accept = async (env: Env, code: string, userId: string): Promise<string> => {
-        const row = await env.DB.prepare("SELECT project_id FROM invites WHERE code = ? AND expires_at > ?")
+        const row = await env.DB.prepare(`SELECT project_id FROM invites
+            JOIN projects ON projects.id = project_id WHERE code = ? AND expires_at > ? AND deleted_at IS NULL`)
             .bind(code, Date.now()).first<{ project_id: string }>()
         if (isNull(row)) {throw new Failure(410, "This invite link has ended. Ask for a new one.")}
         await Members.add(env, row.project_id, userId)

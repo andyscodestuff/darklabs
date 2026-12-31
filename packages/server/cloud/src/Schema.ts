@@ -78,6 +78,13 @@ export namespace Schema {
                 code TEXT NOT NULL UNIQUE,
                 expires_at INTEGER NOT NULL
             )`
+        ],
+        [
+            "ALTER TABLE projects ADD COLUMN kept_at INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE projects ADD COLUMN reminded_at INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE projects ADD COLUMN deleted_at INTEGER",
+            // days since 1970 on which the clean-up ran
+            "CREATE TABLE IF NOT EXISTS clean_ups (day INTEGER PRIMARY KEY)"
         ]
     ]
 

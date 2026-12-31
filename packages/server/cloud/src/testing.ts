@@ -66,7 +66,7 @@ export const setup = () => {
         DB: d1, FILES: bucket, DISCORD_CLIENT_ID: "client", DISCORD_CLIENT_SECRET: "secret", DISCORD_BOT_TOKEN: "bot",
         DISCORD_SERVER_ID: "server", DISCORD_ROLE_ID: "role"
     }
-    const discord = {member: {status: 200, body: {roles: ["other", "role"]} as any}, tokenStatus: 200, calls: [] as Array<string>, username: "wilf", id: "42"}
+    const discord = {member: {status: 200, body: {roles: ["other", "role"]} as any}, tokenStatus: 200, calls: [] as Array<string>, posts: [] as Array<any>, postStatus: 200, username: "wilf", id: "42"}
     const fetcher = async (url: string, init?: RequestInit): Promise<Response> => {
         discord.calls.push(url)
         const auth = new Headers(init?.headers).get("Authorization")
@@ -79,6 +79,10 @@ export const setup = () => {
             return Response.json({id: discord.id, username: discord.username, email: "secret@mail"})
         }
         expect(auth).toBe("Bot bot")
+        if (url.endsWith("/channels/channel/messages")) {
+            if (discord.postStatus === 200) {discord.posts.push(JSON.parse(String(init?.body)))}
+            return Response.json({}, {status: discord.postStatus})
+        }
         expect(url).toContain(`/guilds/server/members/${discord.id}`)
         return Response.json(discord.member.body, {status: discord.member.status})
     }

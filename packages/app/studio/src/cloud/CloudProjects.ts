@@ -1,5 +1,5 @@
 import {
-    DefaultObservableValue, EmptyProcedure, Errors, isDefined, isNotNull, isNull, MutableObservableValue, Notifier, Observer, Option, Progress,
+    Arrays, DefaultObservableValue, EmptyProcedure, Errors, isAbsent, isDefined, isNotNull, isNull, MutableObservableValue, Notifier, Observer, Option, Progress,
     Nullable, RuntimeNotifier, RuntimeSignal, Subscription, Terminator, UUID
 } from "@opendaw/lib-std"
 import {Clipboard} from "@opendaw/lib-dom"
@@ -162,6 +162,12 @@ export class CloudProjects {
     }
 
     async endInvites(id: UUID.String): Promise<void> {
+        const approved = await RuntimeNotifier.approve({
+            headline: "End Invite Links?",
+            message: "Links you sent out stop working. Members stay in the project.",
+            approveText: "End links"
+        })
+        if (!approved) {return}
         const {status, error} = await Promises.tryCatch(CloudApi.endInvites(id))
         if (status === "rejected") {return this.#report("Could not end the invite links", error)}
         RuntimeNotifier.notify({message: "The invite links no longer work.", icon: "Checkbox"})
@@ -187,8 +193,14 @@ export class CloudProjects {
         })
     }
 
-    async acceptInvite(code: string): Promise<void> {
+    async acceptInvite(link: string): Promise<void> {
         const {cloudAccount} = this.#service
+        // chats like to add punctuation to a link
+        const [code] = link.match(/[0-9a-f]{64}/) ?? Arrays.empty<string>()
+        if (isAbsent(code)) {
+            return this.#report("Could not open the invite",
+                new Error("Part of the link is missing. Ask for it again, sent with \"Copy link\"."))
+        }
         await cloudAccount.refresh()
         if (cloudAccount.user.isEmpty()) {
             const approved = await RuntimeNotifier.approve({

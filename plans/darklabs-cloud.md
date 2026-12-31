@@ -68,7 +68,7 @@ Imported samples are named after their content, so the same beat in five project
 1. **Invite** makes a link that lets people edit. To let others only listen, export the song. Each project has one link. It works for 7 days after it was last asked for, for everybody who gets it, and can be reset.
 2. Whoever opens it logs in, needs the role, and then has the project in their **Shared** tab. A leaked link is useless without the role. The code sits behind the `#`, so opening it reaches no server log. The login happens in the same tab and leads back to the invite.
 3. **Members** lists who is in. The owner can remove people, which resets the link too.
-4. One browser tab edits at a time. Others see "<name> is editing" and can listen, with saves staying in their browser, or make a local copy, which takes no cloud storage. It frees up when the tab closes, or after 3 minutes without a sign of life. The same person can move to another tab.
+4. One browser tab edits at a time. Others see "<name> is editing" and can listen, with saves staying in their browser, or make a local copy, which takes no cloud storage. It frees up when the tab closes, or after 3 minutes without a sign of life. Somebody who touches nothing for 2 minutes gets their changes saved, after 5 minutes the project is free. Playback and recording count as being there. The same person can move to another tab.
 
 **Done when:** two people pass a project back and forth without losing an edit, even if one of them goes offline halfway.
 

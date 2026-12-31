@@ -15,6 +15,7 @@ import {CloudApi, CloudEditor} from "@/cloud/CloudApi"
 import {CloudAssets, LocalAsset} from "@/cloud/CloudAssets"
 import {CloudEditing} from "@/cloud/CloudEditing"
 import {CloudFailure} from "@/cloud/CloudFailure"
+import {CloudIdle} from "@/cloud/CloudIdle"
 import {CloudLink} from "@/cloud/CloudLink"
 
 type Snapshot = Readonly<{
@@ -25,12 +26,15 @@ const PendingInvite = "darklabs-invite"
 
 type Entry = "listen" | "copy" | "take-over" | "cancel"
 
+type Resumed = Readonly<{ editor: Nullable<CloudEditor>, newerBy: Nullable<string> }>
+
 export class CloudProjects {
     // whether the open project is shared
     readonly shared: MutableObservableValue<boolean> = new DefaultObservableValue(false)
     readonly uploading: MutableObservableValue<boolean> = new DefaultObservableValue(false)
 
     readonly editing: CloudEditing
+    readonly idle: CloudIdle
 
     readonly #service: StudioService
     readonly #changes: Notifier<void>
@@ -43,6 +47,7 @@ export class CloudProjects {
         this.#uploads = {last: Promise.resolve()}
         this.#opening = new DefaultObservableValue(false)
         this.editing = new CloudEditing()
+        this.idle = new CloudIdle(service, this)
         const {projectProfileService} = service
         projectProfileService.catchupAndSubscribe(() => {
             this.#updateShared()
@@ -95,6 +100,22 @@ export class CloudProjects {
         await this.#report("Could not share the project", taken
             ? new Error("Somebody else shared this project already. Use \"Save As...\" to share a copy of your own.")
             : error)
+    }
+
+    // whether the last save reached the cloud
+    async isUploaded({uuid, meta}: ProjectProfile): Promise<boolean> {
+        await this.#uploads.last
+        return (await CloudLink.read(uuid)).mapOr(({modified}) => modified === meta.modified, false)
+    }
+
+    // edits on if nobody else does, and tells who saved in the meantime
+    async resume({uuid}: ProjectProfile): Promise<Resumed> {
+        const id = UUID.toString(uuid)
+        const editor = await this.#holdOpen(id)
+        if (isNotNull(editor)) {return {editor, newerBy: null}}
+        const [latest] = await CloudApi.listVersions(id)
+        const isCurrent = (await CloudLink.read(uuid)).mapOr(({version}) => version === latest.version, false)
+        return {editor, newerBy: isCurrent ? null : latest.savedBy ?? "Somebody"}
     }
 
     // brings the project in this browser up to date before it opens

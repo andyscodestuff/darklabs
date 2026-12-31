@@ -62,14 +62,16 @@ export const ShareControls = ({lifecycle, service}: Construct) => {
         sharedMenu.classList.toggle("hidden", !shared)
         label.textContent = cloudProjects.uploading.getValue()
             ? "Uploading..."
-            : cloudProjects.editing.active.getValue() || cloudAccount.user.isEmpty() ? "Shared" : "Listening"
+            : cloudProjects.editing.active.getValue() || cloudAccount.user.isEmpty() ? "Shared"
+                : cloudProjects.idle.away.getValue() ? "Away" : "Listening"
     }
     lifecycle.ownAll(
         cloudAccount.available.subscribe(update),
         cloudAccount.user.subscribe(update),
         cloudProjects.shared.subscribe(update),
         cloudProjects.uploading.subscribe(update),
-        cloudProjects.editing.active.subscribe(update)
+        cloudProjects.editing.active.subscribe(update),
+        cloudProjects.idle.away.subscribe(update)
     )
     update()
     return element

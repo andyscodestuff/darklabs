@@ -30,6 +30,7 @@ export namespace SpotlightStudioEntries {
             {name: "Preferences", keywords: ["Settings"], icon: IconSymbol.System, open: navigate("/preferences")},
             {name: "Storage", keywords: ["Samples", "Files"], icon: IconSymbol.Folder, open: navigate("/storage")},
             {name: "Documentation", keywords: ["Help", "Manuals"], icon: IconSymbol.Book, open: navigate("/documentation")},
+            {name: "Terms", keywords: ["Rules"], icon: IconSymbol.Book, open: navigate("/terms")},
             {name: "Privacy", keywords: [], icon: IconSymbol.Lock, open: navigate("/privacy")},
             {name: "Imprint", keywords: [], icon: IconSymbol.Info, open: navigate("/imprint")}
         ]

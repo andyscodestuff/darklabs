@@ -23,6 +23,7 @@ import {OpenProjectPage} from "@/ui/pages/OpenProjectPage"
 import {OpenTemplatePage} from "@/ui/pages/OpenTemplatePage"
 import {DashboardPage} from "@/ui/pages/stats/DashboardPage"
 import {PrivacyPage} from "@/ui/pages/PrivacyPage"
+import {TermsPage} from "@/ui/pages/TermsPage"
 import {ManifestoPage} from "@/ui/pages/ManifestoPage"
 import {ChangelogPage} from "@/ui/pages/ChangelogPage"
 import {PreferencesPage} from "@/ui/pages/PreferencesPage"
@@ -101,6 +102,7 @@ export const App = (service: StudioService) => {
                     {path: "/documentation", factory: DocumentationPage},
                     {path: "/imprint", factory: ImprintPage},
                     {path: "/privacy", factory: PrivacyPage},
+                    {path: "/terms", factory: TermsPage},
                     {path: "/changelog", factory: ChangelogPage},
                     {path: "/open-bundle/*", factory: OpenBundlePage},
                     {path: "/open-project", factory: OpenProjectPage},

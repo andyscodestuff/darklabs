@@ -1,0 +1,1 @@
+var t="component{display:grid;width:auto}";import{createElement as i}from"@opendaw/lib-jsx";import{Html as r}from"@opendaw/lib-dom";var d=r.adoptStyleSheet(t,"ZeitgeistEditor"),l=({fields:o,ui:e})=>i("div",{className:d},e.grooveEditor(o.pointer("groove")));export{l as default};

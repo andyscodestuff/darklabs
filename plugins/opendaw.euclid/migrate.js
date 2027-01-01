@@ -1,0 +1,1 @@
+var s="abcdefgh",u=(t,e)=>{if(e.name!=="EuclidLaneBox")return;let o=t.field(e,"mute"),r=t.field(e,"solo"),a=o.getValue()===!0,i=r.getValue()===!0;if(!(!a&&!i)){for(let l of s)a&&t.field(e,`mute${l.toUpperCase()}`).setValue(!0),i&&t.field(e,`solo${l.toUpperCase()}`).setValue(!0);o.writeDeprecated(!1),r.writeDeprecated(!1)}};export{u as default};

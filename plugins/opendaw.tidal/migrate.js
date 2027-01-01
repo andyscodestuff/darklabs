@@ -1,0 +1,1 @@
+import{clamp as r}from"@opendaw/lib-std";var n=16,m=(a,e)=>{if(e.name!=="TidalDeviceBox")return;let o=a.field(e,"rate"),t=o.getValue();if(typeof t!="number")return;let i=Number.isFinite(t)?r(Math.trunc(t),0,n):0;i!==t&&o.setValue(i)};export{m as default};

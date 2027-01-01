@@ -120,6 +120,15 @@ R2 charges beyond 10 GB, the other limits only refuse. A test import with 29 rec
 
 Deleting a project removes the samples no other version uses, one day later. If space gets tight, lossless compression comes next.
 
+## Later: tighter storage rules
+
+Agreed on 2027-01-01, not built yet. None of it is needed for a small crew, all of it before Darklabs opens to others.
+
+1. Unfinished uploads are cleaned up, one at a time per file.
+2. At most 3 GB per person, next to the 9 GB for everybody.
+3. At most 500 MB per file instead of 2 GB, about 20 minutes of stereo audio as we store it.
+4. Stricter checks on which stored files a project may use.
+
 ## Privacy page
 
 It says today that there are no accounts and that we never receive any music. That has to change together with stage 1: what is stored, where, and a **Delete my account** button that removes it.
